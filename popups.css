@@ -1,0 +1,66 @@
+/* The timber backing and the paper face sit on separate planes. */
+.case{
+ position:relative;
+ transform-style:preserve-3d;
+ transform:rotateX(var(--pitch,0deg)) rotateY(var(--yaw,0deg));
+ cursor:grab;
+ transition:transform .38s cubic-bezier(.2,.65,.3,1);
+ border-radius:24px;
+ background:repeating-linear-gradient(3deg,#ffffff09 0 2px,transparent 3px 6px),linear-gradient(120deg,#b87443,#83401e 55%,#b67a48);
+ box-shadow:inset 0 1px 2px #ffe1a6,0 3px #784122,0 7px #522d1c,0 10px #402518;
+ padding:7px;
+}
+.case:before{
+ content:'';position:absolute;inset:0;border-radius:inherit;
+ transform:translateZ(-11px);
+ background:#54301c;
+ box-shadow:0 12px 20px #21150850,0 36px 65px #1f160963;
+}
+.face{
+ position:relative;transform:translateZ(3px);
+ max-height:calc(var(--limit) - 14px);
+ overflow:auto;overscroll-behavior:contain;
+ padding:var(--inset);border-radius:18px;
+ background:linear-gradient(125deg,#fffdf4,#f5ead6);
+ box-shadow:inset 0 0 0 1px #fff6de,0 2px #d4b58b,0 4px 5px #40240f80;
+ scrollbar-width:thin;
+}
+.emblem{
+ display:grid;place-items:center;width:52px;height:52px;
+ border-radius:50%;margin-bottom:22px;color:#ffebbe;
+ background:linear-gradient(145deg,#63715a,#283e33);
+ border:2px solid #dab57d;
+ box-shadow:0 2px #a27343,0 4px #654727,0 8px 11px #55370f38,inset 0 1px 3px #ffffff52;
+}
+.emblem svg{width:25px;height:25px}
+article>h2{margin:0 0 18px;font-size:clamp(32px,7vw,44px)}
+article>p{font-size:18px}
+article>div:not(.player){overflow-wrap:anywhere}
+article>div>strong{font-size:19px}
+dialog button{
+ background-color:#fffaf0;
+ box-shadow:0 2px #e1c8a6,0 4px #987453,0 7px 9px #40260e32;
+}
+dialog button:hover{transform:translateY(-2px);box-shadow:0 3px #e1c8a6,0 6px #987453,0 10px 12px #40260e38}
+dialog button:active{transform:translateY(3px);box-shadow:0 1px #987453}
+#close{width:38px;height:38px;z-index:1}
+.face.can-tilt{touch-action:pinch-zoom}
+.case.tilting{
+ cursor:grabbing;
+ user-select:none;
+ transition:transform .08s linear;
+ animation:none;
+}
+@media(prefers-reduced-motion:no-preference){
+ dialog[open]{animation:lift-in .52s cubic-bezier(.18,.78,.24,1)}
+ @keyframes lift-in{from{transform:translate3d(0,50px,-320px) rotateX(24deg) rotateY(-13deg)}}
+}
+@media(prefers-reduced-motion:reduce){
+ .case,.case.tilting{transition:none}
+ .gallery img{transform:none;transition:none}
+}
+@media(max-width:540px){
+ .case{padding:5px}
+ #close{right:14px;top:13px}
+ .gallery small{justify-content:start}
+}

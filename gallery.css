@@ -1,16 +1,17 @@
 dialog:has(.gallery){
-  padding:24px 30px 26px;
+  --inset:14px 24px 18px;
   width:min(94vw,clamp(480px,62dvh,730px));
-  max-height:94dvh;
+  --limit:92dvh;
 }
 .gallery{margin:0}
 .gallery small{height:38px;letter-spacing:1.8px;gap:16px;padding-right:42px}
 .gallery small span{color:#946344;letter-spacing:1px;font-variant-numeric:tabular-nums}
 .gallery .print{
+  perspective:950px;
   display:grid;
   place-items:center;
-  height:min(63dvh,95vw,785px);
-  margin:20px 0 27px;
+  height:min(61dvh,calc(92dvh - 220px),95vw,785px);
+  margin:12px 0 20px;
   touch-action:pan-y pinch-zoom;
   user-select:none;
 }
@@ -20,7 +21,7 @@ dialog:has(.gallery){
   min-width:0;
   min-height:0;
   object-fit:contain;
-  filter:drop-shadow(0 5px 10px #3e270d26);
+  background:transparent;
 }
 .gallery figcaption{display:flex;align-items:center;justify-content:center;gap:18px}
 .gallery figcaption>div{text-align:center;flex:1;overflow-wrap:anywhere}
@@ -29,13 +30,13 @@ dialog:has(.gallery){
 .gallery p:empty{display:none}
 .gallery button{flex:none;width:44px;height:44px;padding:0;margin:0}
 @media(prefers-reduced-motion:no-preference){
-  .gallery img{animation:print-in .42s ease-out}
-  @keyframes print-in{from{opacity:.35;transform:translateY(4px)}}
+  .gallery img{animation:print-in .55s cubic-bezier(.22,.7,.2,1);transition:transform .45s}
+  @keyframes print-in{from{opacity:.3;transform:translateZ(-95px) rotateY(var(--turn,24deg))}}
 }
 @media(max-width:540px),(max-height:600px){
-  dialog:has(.gallery){padding:16px 18px 20px}
+  dialog:has(.gallery){--inset:12px 14px 14px}
   .gallery small{font-size:10px;letter-spacing:1px;gap:10px}
-  .gallery .print{height:min(97vw,calc(92dvh - 164px));margin:17px 0 21px}
+  .gallery .print{height:min(95vw,max(84px,calc(92dvh - 190px)));margin:17px 0 21px}
   .gallery figcaption{gap:10px}
   dialog:has(.gallery) #close{top:12px;right:12px}
 }

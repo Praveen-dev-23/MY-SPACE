@@ -1,0 +1,102 @@
+/* An open clothbound book with a sewn gutter and layered page edges. */
+dialog[data-object=book]{width:min(790px,92vw)}
+[data-object=book] .case{
+ padding:11px 12px 16px;border-radius:13px;
+ background:repeating-linear-gradient(42deg,#ffffff08 0 1px,transparent 1px 3px),#2e493e;
+ box-shadow:inset 0 0 0 2px #233328,inset 0 0 0 5px #476153,0 5px #192c23;
+}
+[data-object=book] .case:before{background:#253429}
+[data-object=book] .face{
+ padding:0;border-radius:6px;
+ background:linear-gradient(90deg,#e4ceaa,#fdf5df 5%,#fffaeb 37%,#ebdcc0 47%,#bfaa86 49.8%,#897459 50%,#dac5a7 50.5%,#fff9e9 56%,#fbf1d9 98%,#e2cdab);
+ box-shadow:0 2px #c8ab7f,0 4px #fcebca,0 5px #b19970,0 7px #fff0ca,0 9px #897357;
+}
+[data-object=book] article{display:grid;grid-template-columns:1fr 1fr;min-height:min(480px,68dvh)}
+[data-object=book] .title-page{
+ position:relative;display:grid;align-content:center;justify-items:center;
+ margin:26px 34px;padding:32px 8px;border:4px double #b79659;color:#324f40;
+}
+.title-page small{justify-content:center;letter-spacing:3px;margin-bottom:14px}
+.title-page h2{margin:0;font-size:clamp(40px,6vw,64px)}
+.title-page span{color:#a06a32;font-size:24px;margin:24px 0 0}
+.title-page span:before,.title-page span:after{
+ content:'';display:inline-block;width:38px;margin:0 10px 7px;height:1px;background:#b79659;
+}
+.title-page:before{
+ content:'';position:absolute;top:-27px;left:19px;width:25px;height:60px;
+ background:linear-gradient(90deg,#8f3020,#c45e37,#8b3928);
+ clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);
+}
+[data-object=book] ol{margin:auto 0;padding:52px 32px 36px 42px;list-style:none;overflow-wrap:anywhere}
+[data-object=book] li{padding:18px 0}
+[data-object=book] li+li{border-top:1px solid #b89a6f75}
+[data-object=book] li:before{content:counter(list-item,decimal-leading-zero);color:#a2502d;margin-right:10px;font:italic 16px Georgia}
+[data-object=book] strong{font:23px 'DM Serif Display';color:#344838}
+[data-object=book] p{margin:6px 0;line-height:1.45}
+@media(max-width:680px){
+ dialog[data-object=book]{width:min(440px,91vw)}
+ [data-object=book] .face{background:linear-gradient(90deg,#ac9572,#eee1c7 5%,#fff9e9 13%,#fcf1d6)}
+ [data-object=book] article{display:block;min-height:0}
+ [data-object=book] .title-page{margin:0 25px;padding:50px 0 18px;border:0;border-bottom:3px double #b79659}
+ .title-page:before{top:0}
+ .title-page span{display:none}
+ [data-object=book] ol{padding:0 26px 10px 32px}
+}
+
+/* Three sheets, with the rules and writing moving together when scrolled. */
+[data-object=paper] .case{
+ padding:0;background:#efe0bd;border-radius:2px;
+ box-shadow:0 12px 30px #3c281845;
+}
+[data-object=paper] .case:before{
+ background:#e5d1a7;transform:translateZ(-7px) rotate(-4deg);
+}
+[data-object=paper] .case:after{
+ content:'';position:absolute;top:-12px;left:16%;width:16px;height:57px;
+ border:3px solid #a57a40;border-radius:15px;transform:translateZ(9px) rotate(-9deg);
+ box-shadow:1px 2px 2px #54361152,inset 1px 1px #ffe7aa;
+}
+[data-object=paper] .face{
+ border-radius:1px;padding:0;transform:translateZ(4px) rotate(1.6deg);
+ background:#fff8df;box-shadow:0 3px 9px #57391b40;
+}
+[data-object=paper] article{
+ padding:64px 8% 80px 17%;min-height:min(410px,60dvh);
+ background:linear-gradient(90deg,transparent 12%,#cb745575 12% calc(12% + 1px),transparent calc(12% + 1px)),
+ repeating-linear-gradient(transparent 0 31px,#71918d55 31px 32px);
+}
+[data-object=paper] h2{font-size:34px;line-height:32px;margin:0 0 32px;color:#324945}
+[data-object=paper] p{font:italic 20px/32px Georgia;color:#334953;margin:0;overflow-wrap:anywhere}
+
+/* Brass bezel and ivory dial, with the close control outside the numerals. */
+dialog[data-object=clock]{width:min(440px,88vw,81dvh)}
+[data-object=clock] .case{
+ border-radius:50%;padding:5%;aspect-ratio:1;
+ background:radial-gradient(circle,#41281a 66%,#744427 68%,#452719 70%);
+ box-shadow:0 5px #382318,0 10px #251810,0 26px 42px #2a180f70;
+}
+[data-object=clock] .face{
+ padding:0;max-height:none;height:100%;border-radius:50%;overflow:visible;
+ background:radial-gradient(#fff9e9,#f5dfb8 64%,#b89c6e);
+ box-shadow:0 0 0 3px #cc9c55,0 0 0 5px #714324,inset 0 3px 10px #63421e85;
+ container-type:inline-size;
+}
+[data-object=clock] #close{right:-5%;top:-5%}
+[data-object=clock] article{position:absolute;inset:0}
+[data-object=clock] .dial{position:absolute;inset:0;padding:0;border:none;border-radius:50%;color:#422b20}
+.dial:before{
+ content:'';position:absolute;inset:4%;border-radius:50%;
+ background:repeating-conic-gradient(#744e32 0 .55deg,transparent .55deg 6deg);
+ mask:radial-gradient(closest-side,transparent 94%,black 95%);
+}
+.dial span{position:absolute;transform:translate(-50%,-50%);font:7cqw 'DM Serif Display'}
+.dial i{position:absolute;left:50%;bottom:50%;transform-origin:50% 100%;border-radius:1cqw;background:#422b20;box-shadow:1px 2px 3px #50311744;z-index:1}
+.dial .hour{width:2.5%;height:23%;transform:translateX(-50%) rotate(var(--hours))}
+.dial .minute{width:1.6%;height:33%;transform:translateX(-50%) rotate(var(--minutes))}
+.dial .second{width:.6%;height:42%;background:#b34423;transform:translateX(-50%) rotate(var(--seconds))}
+.dial:after{content:'';position:absolute;inset:47%;border-radius:50%;background:radial-gradient(at 35% 30%,#ffdf93,#975822 74%);z-index:2}
+[data-object=clock] time{
+ position:absolute;left:50%;top:68%;transform:translateX(-50%);
+ white-space:nowrap;padding:1cqw 2cqw;font:4cqw Georgia;font-variant-numeric:tabular-nums;
+ color:#493221;background:#efdcba;box-shadow:inset 0 1px 4px #81502a66;border-radius:1cqw;
+}

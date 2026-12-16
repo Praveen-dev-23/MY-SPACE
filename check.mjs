@@ -90,7 +90,7 @@ async function shelves(){
    await page.mouse.move(...point(pos))
    // Allow the previous model to settle fully before comparing exact pixels.
    await page.waitForTimeout(15200)
-   assert.equal(await page.innerText('#guide'),'View projects',name)
+   assert.equal(await page.innerText('#guide'),name==='clock'?'View time':'View projects',name)
    await shot('shelf-'+name)
    const i=items.findIndex(item=>item[0]===name)
    assert.ok(!(await region(sample)).equals(originals[i]),name+' did not lift')

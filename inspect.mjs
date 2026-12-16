@@ -2,7 +2,7 @@ import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
 try{
- const page=await browser.newPage({viewport:{width:1200,height:800}})
+ const page=await browser.newPage({deviceScaleFactor:Number(process.env.TEST_DPR||1),viewport:{width:1200,height:800}})
  page.on('pageerror',console.error)
  await page.goto(process.env.TEST_URL||'http://localhost:5173')
  await page.waitForSelector('canvas')
@@ -18,7 +18,7 @@ try{
      if((mask&gl.COLOR_BUFFER_BIT) && !gl.getParameter(gl.FRAMEBUFFER_BINDING))window.framesDrawn.push(performance.now())
      return clear(mask)
    }
-   return gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)
+   return [gl.drawingBufferWidth,gl.drawingBufferHeight,gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)]
  }))
  const measure=async (name,fn,time)=>{
    await page.evaluate(()=>window.framesDrawn=[])

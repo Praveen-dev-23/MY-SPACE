@@ -13,9 +13,9 @@ export function makeMaterials(texture){
  }
  function surface(sample){
    const map=texture(c=>{
-     const pixels=c.createImageData(512,512)
-     for(let y=0;y<512;y++)for(let x=0;x<512;x++){
-       const i=(y*512+x)*4,shade=sample(x,y)
+     const size=c.canvas.width,pixels=c.createImageData(size,size)
+     for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+       const i=(y*size+x)*4,shade=sample(x*512/size,y*512/size)
        pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=shade
        pixels.data[i+3]=255
      }

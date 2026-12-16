@@ -1,3 +1,5 @@
+import {atlas,keyboard} from './details.js'
+import {makeMaterials} from './materials.js'
 import {walls} from './walls.js'
 import {lounge} from './lounge.js'
 import {posters, posterUrl} from './portfolio.js'
@@ -12,10 +14,14 @@ renderer.autoClear=false
 const camera=new T.OrthographicCamera(-5,5,5,-5,7,39)
 const wood=0x995533, oak=0xd59358, dark=0x38291e, green=0x52674b, ivory=0xffedcd, rust=0xc45a2d
 const palette=[green,rust,ivory,0xd59635,0x40585b,0x833c28]
-function texture(paint){
- const c=document.createElement('canvas');c.width=c.height=512;paint(c.getContext('2d'))
- const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t
+function texture(paint,size=1024){
+ const c=document.createElement('canvas');c.width=c.height=size
+ const ctx=c.getContext('2d')
+ ctx.scale(size/512,size/512)
+ paint(ctx)
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());return t
 }
+const {decorate,cloth,pleats,finish}=makeMaterials(texture)
 const shade=texture(c=>{const g=c.createRadialGradient(256,256,0,256,256,256);g.addColorStop(0,'#411c0f99');g.addColorStop(1,'#411c0f00');c.fillStyle=g;c.fillRect(0,0,512,512)})
 const landscape=nighttime=>texture(c=>{
  const sky=c.createLinearGradient(0,0,0,380);sky.addColorStop(0,nighttime?'#0c1e35':'#f6ba80');sky.addColorStop(1,nighttime?'#7590a1':'#fff2b4');c.fillStyle=sky;c.fillRect(0,0,512,512)
@@ -36,7 +42,7 @@ const landscape=nighttime=>texture(c=>{
  c.lineTo(x,y)
  if(j>=3&&x%13===0){let h=20+35*Math.sin(x*33)+j*6;c.lineTo(x+6,y-h);c.lineTo(x+13,y+5)}
  }c.lineTo(512,512);c.lineTo(0,512);c.fill()})
-})
+},2048)
 const art=landscape(false),moonrise=landscape(true)
 const poster=texture(c=>{
  c.fillStyle='#efc988';c.fillRect(0,0,512,512)
@@ -77,23 +83,33 @@ const editor=texture(c=>{
  }
  }
 })
-const keys=texture(c=>{
- c.fillStyle='#adaba7';c.fillRect(0,0,512,512);c.fillStyle='#282928'
- for(let i=0;i<12;i++)for(let j=0;j<5;j++)c.fillRect(i*42+5,j*102+6,37,90)
-})
 const rug=texture(c=>{
  c.fillStyle='#e5b977';c.fillRect(0,0,512,512)
  for(let i of [10,17,41,48,72]){c.strokeStyle='#9e4627';c.lineWidth=i===41?28:4;c.strokeRect(i,i,512-i*2,512-i*2)}
+ for(let side=0;side<4;side++){
+   c.save();c.translate(256,256);c.rotate(side*Math.PI/2);c.translate(-256,-256)
+   for(let x=40;x<=472;x+=18){
+     c.save();c.translate(x,41);c.rotate(Math.PI/4)
+     c.fillStyle='#f3cf8c';c.fillRect(-5,-5,10,10);c.fillStyle='#663621';c.fillRect(-2,-2,4,4);c.restore()
+   }
+   c.restore()
+ }
  for(let x=96;x<448;x+=64)for(let y=96;y<448;y+=64){
  c.save();c.translate(x,y);c.rotate(Math.PI/4);c.fillStyle=(x+y)%128?'#984725':'#faf0cf';c.fillRect(-15,-15,30,30);c.fillStyle='#77402c';c.fillRect(-6,-6,12,12);c.restore()}
-})
+},2048)
 // Draw all concentric bands on one surface to avoid depth fighting.
 const mat=texture(c=>{
  for(const [r,color] of [[256,'#163e42'],[245,'#d9a558'],[240,'#285659'],[214,'#ffe4b4'],[210,'#245051'],[197,'#356563']]){
  c.fillStyle=color;c.beginPath();c.arc(256,256,r,0,Math.PI*2);c.fill()
  }
-})
+},2048)
 const shelfItems=new Set(['Upper books','Stacked books','Clock','Lower left books','Lower right books'])
+for(const carpet of [rug,mat]){
+ const c=carpet.image.getContext('2d')
+ c.globalCompositeOperation='multiply'
+ c.globalAlpha=.68
+ c.drawImage(cloth.image,0,0,512,512)
+}
 let room=0,fade,level=1
 const lampOn=[true,true]
 function createRoom(room){
@@ -104,11 +120,11 @@ const sun=new T.DirectionalLight(0xffebc4,2.15)
 sun.position.set(3,8,4);sun.castShadow=true
 Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6})
 sun.shadow.autoUpdate=false
-sun.shadow.mapSize.set(1536,1536);sun.shadow.normalBias=.016;sun.shadow.radius=5
+sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.016;sun.shadow.radius=3
 scene.add(sun)
 const root=new T.Group(),models=new Map(),hits=[]
 scene.add(root)
-let action,fixture,moon
+let action,fixture,moon,updateClock
 // Keep mesh coordinates in room space and move the assembled object about its center.
 function interactive(label){
  action=label
@@ -119,7 +135,11 @@ function interactive(label){
 }
 function mesh(geo,color,x,y,z){
  const m=new T.Mesh(geo,color.isTexture?new T.MeshBasicMaterial({map:color,transparent:color===shade,depthWrite:color!==shade}):new T.MeshStandardMaterial({color}))
- m.position.set(x,y,z);m.castShadow=m.receiveShadow=!color.isTexture
+ if(!color.isTexture)decorate(m,color)
+ if(color===rug||color===mat){
+   m.material=new T.MeshStandardMaterial({map:color,bumpMap:cloth,bumpScale:.018,roughness:1})
+ }
+ m.position.set(x,y,z);m.castShadow=!color.isTexture;m.receiveShadow=!color.isTexture||color===rug||color===mat
  if(action){
    m.userData.label=action
    hits.push(m)
@@ -127,14 +147,29 @@ function mesh(geo,color,x,y,z){
  }else root.add(m)
  return m
 }
-function box(x,y,z,w,h,d,c,r=0){return mesh(r?new RoundedBoxGeometry(w,h,d,3,r):new T.BoxGeometry(w,h,d),c,x,y,z)}
-function cyl(x,y,z,r,h,c,b=r){return mesh(new T.CylinderGeometry(r,b,h,48),c,x,y,z)}
-function ball(x,y,z,w,h,d,c){let m=mesh(new T.SphereGeometry(1,24,16),c,x,y,z);m.scale.set(w,h,d);return m}
+function box(x,y,z,w,h,d,c,r=0){return mesh(r?new RoundedBoxGeometry(w,h,d,r>.08?6:3,r):new T.BoxGeometry(w,h,d),c,x,y,z)}
+function cyl(x,y,z,r,h,c,b=r){return mesh(new T.CylinderGeometry(r,b,h,r>.3?96:48),c,x,y,z)}
+function ball(x,y,z,w,h,d,c){let m=mesh(new T.SphereGeometry(1,64,48),c,x,y,z);m.scale.set(w,h,d);return m}
 function flat(x,y,z,w,d,c){let m=mesh(new T.PlaneGeometry(w,d),c,x,y,z);m.rotation.x=-Math.PI/2;return m}
-function shadow(x,z,w,d,y=.012){flat(x,y,z,w,d,shade)}
+function shadow(x,z,w,d,y=.024){flat(x,y,z,w,d,shade)}
+function piping(x,y,z,width,depth,radius,color){
+ const points=[]
+ for(let corner=0;corner<4;corner++){
+   const cx=(corner===0||corner===3?1:-1)*(width/2-radius)
+   const cz=(corner<2?1:-1)*(depth/2-radius)
+   for(let step=0;step<=8;step++){
+     const angle=(corner+step/8)*Math.PI/2
+     points.push(new T.Vector3(cx+radius*Math.cos(angle),0,cz+radius*Math.sin(angle)))
+   }
+ }
+ const curve=new T.CatmullRomCurve3(points,true)
+ const cord=mesh(new T.TubeGeometry(curve,100,.012,6,true),color,x,y,z)
+ cord.castShadow=false
+}
 function books(x,y,z,n,scale=1){
  for(let i=0;i<n;i++){
  let h=scale*(.46+.18*Math.abs(Math.sin(i*5)));box(x+i*.142,y+h/2,z,.135,h,.36,palette[i%6],.016)
+ box(x+i*.142,y+h+.002,z-.018,.096,.008,.29,0xecd3a6)
  for(let a of [.07,h-.09])box(x+i*.142,y+a,z+.18,.11,.018,.01,ivory)
  }
 }
@@ -146,7 +181,12 @@ function lamp(x,y,z,h){
  cyl(x,y+.035,z,.24,.07,dark)
  cyl(x,y+h/2,z,.027,h,0xb87a32)
  const cap=cyl(x,y+h,z,.235,.45,0xffcb77,.39)
+ finish(cap,pleats,1.22,.016)
+ cap.material.emissiveMap=pleats
  cap.material.emissive.setHex(0xffa447)
+ for(const [dy,r] of [[.225,.235],[-.225,.39]])mesh(new T.TorusGeometry(r,.014,8,64),0xb87a32,x,y+h+dy,z).rotation.x=Math.PI/2
+ cyl(x,y+.085,z,.146,.045,0xb87a32)
+ cyl(x,y+h+.234,z,.057,.055,dark)
  cap.castShadow=false
  const light=new T.PointLight(0xffae53,4,3.5)
  light.position.set(x,y+h-.24,z)
@@ -177,7 +217,7 @@ const printed=[]
  for(let i=0;i<18;i++)box(0,-.028,-2.975+i*.35,6.25,.056,.347,[0xd69a64,0xdfaa73,0xdaa06a,0xe1af7b][i%4],.009)
  walls(box,room,wood,oak)
  if(room){
- lounge({box,cyl,mesh,texture,mat,interactive,end:()=>action=null,shadow,lamp,T})
+ lounge({box,cyl,mesh,piping,texture,cloth,finish,mat,interactive,end:()=>action=null,shadow,lamp,T})
  }else{
  for(let i=0;i<23;i++)box(-2.75+i*.25,2.225,-2.899,.024,3.76,.023,0x77886a)
  for(let i=0;i<12;i++)box(-2.89,.705,-2.7+i*.49,.06,.72,.045,wood)
@@ -203,7 +243,9 @@ const printed=[]
  // Brass globe on a walnut stand
  cyl(-2.19,1.45,2.17,.32,.1,dark)
  cyl(-2.19,1.63,2.17,.05,.29,oak)
- ball(-2.19,2.08,2.17,.45,.45,.45,0x417278)
+ const earth=ball(-2.19,2.08,2.17,.45,.45,.45,0xffffff)
+ earth.material.map=texture(atlas)
+ earth.rotation.y=-.32
  for(let i=-2;i<3;i++)mesh(new T.TorusGeometry(Math.sqrt(.45**2-(i*.16)**2),.009,8,48),0xe6b662,-2.19,2.08+i*.16,2.17).rotation.x=1.571
  for(let i=0;i<6;i++)mesh(new T.TorusGeometry(.45,.009,8,48),0xe6b662,-2.19,2.08,2.17).rotation.y=i*.524
  mesh(new T.TorusGeometry(.51,.033,12,48),0xc88636,-2.19,2.08,2.17).rotation.y=.88
@@ -217,8 +259,22 @@ const printed=[]
  interactive('Clock')
  cyl(.48,upper+.32,-2.56,.32,.16,dark).rotation.x=1.571
  cyl(.48,upper+.32,-2.47,.27,.04,ivory).rotation.x=1.571
- box(.48,upper+.41,-2.44,.021,.18,.02,dark)
- box(.54,upper+.34,-2.44,.14,.024,.02,dark).rotation.z=.32
+ const minuteHand=box(.48,upper+.32,-2.431,.018,.19,.009,dark)
+ const hourHand=box(.48,upper+.32,-2.441,.027,.135,.009,dark)
+ minuteHand.geometry.translate(0,.095,0)
+ hourHand.geometry.translate(0,.0675,0)
+ minuteHand.castShadow=hourHand.castShadow=false
+ updateClock=()=>{
+   const now=new Date(),minutes=now.getMinutes()
+   minuteHand.rotation.z=-minutes*Math.PI/30
+   hourHand.rotation.z=-(now.getHours()+minutes/60)*Math.PI/6
+ }
+ updateClock()
+ for(let i=0;i<12;i++){
+   const a=i*Math.PI/6
+   box(.48+.217*Math.sin(a),upper+.32+.217*Math.cos(a),-2.444,.019,.05,.009,dark).rotation.z=-a
+ }
+ cyl(.48,upper+.32,-2.418,.034,.026,0xb87a32).rotation.x=Math.PI/2
  interactive('Lower left books')
  books(-2.22,lower,-2.57,6,.85)
  interactive('Lower right books')
@@ -235,23 +291,29 @@ const printed=[]
  for(let i=0;i<3;i++){box(1.87,.32+i*.31,-1.92,.87,.298,1.21,wood,.025);box(1.87,.32+i*.31,-1.3,.26,.04,.055,dark)}
  interactive('Desk notes')
  for(let i=0;i<4;i++)box(1.22,1.29+i*.012,-1.77,.58,.012,.76,ivory).rotation.y=i*.13
- box(1.2,1.35,-1.75,.035,.033,.54,dark).rotation.y=-.28
+ for(let i=0;i<6;i++)box(1.20,1.336,-1.98+i*.071,.34+.09*Math.sin(i),.004,.013,0x807360).rotation.y=.09
+ box(1.2,1.36,-1.75,.035,.033,.54,dark).rotation.y=-.28
  action=null
  lamp(2,1.28,-2.2,.95)
  cyl(-1.68,1.5,-2.04,.16,.44,green)
  for(let i=-2;i<3;i++)cyl(-1.68+i*.055,1.74,-2.04,.023,.64,palette[i+2]).rotation.z=-i*.15
  cyl(-1.13,1.44,-1.57,.14,.32,ivory);cyl(-1.13,1.602,-1.57,.12,.006,dark)
  mesh(new T.TorusGeometry(.09,.024,12,32),ivory,-.99,1.45,-1.57)
+ cyl(-1.13,1.295,-1.57,.208,.027,ivory)
  interactive('Notifications')
  box(0,1.32,-1.77,1.44,.08,.89,0xc4c4bf,.036)
- flat(0,1.363,-1.88,1.27,.48,keys);box(0,1.362,-1.49,.51,.005,.23,0xaaaaa7)
+ keyboard(mesh,box,texture)
  box(0,1.79,-2.18,1.44,.94,.065,0x202023,.03)
  mesh(new T.PlaneGeometry(1.34,.82),editor,0,1.79,-2.143)
  action=null
  shadow(.1,-.22,2.45,2)
  for(let x of [-.44,.54])for(let z of [-.57,.32])box(x,.34,z,.105,.68,.105,wood,.03)
+ for(let x of [-.44,.54])for(let z of [-.57,.32])cyl(x,.064,z,.068,.113,0xb87a32)
+ piping(.05,.715,-.13,1.34,1.25,.15,0xf59351)
  box(.05,.7,-.13,1.34,.32,1.25,rust,.15)
  box(.05,1.13,.39,1.35,1.1,.32,0xb84b22,.155).rotation.x=.14
+ for(let x of [-.31,.05,.41])for(let y of [.98,1.36])
+   ball(x,y,.544+(y-1.13)*.14,.037,.037,.019,0x873419)
  for(let x of [-.57,.67])box(x,.88,-.12,.17,.46,1.08,rust,.08)
 
  shadow(2.16,1.82,1.9,1.8)
@@ -260,7 +322,7 @@ const printed=[]
  booksStack(2.15,.78,1.85)
  }
  root.traverse(({material})=>{
-   if(material?.map&&[rug,poster,keys,mat].includes(material.map))printed.push(material)
+   if(material?.map&&[poster].includes(material.map))printed.push(material)
  })
  illuminate(Number(lampOn[room]))
  for(const {pivot,parts,rest} of models.values()){
@@ -279,8 +341,15 @@ const printed=[]
    return proxy
  })
  sun.shadow.needsUpdate=true
- return {scene,root,sun,models,hits,restHits,stripe,targets,illuminate}
-function booksStack(x,y,z){for(let i=0;i<3;i++)box(x,y+.065+i*.13,z,.63,.13,.48,palette[i],.018).rotation.y=i*.28}
+ return {scene,root,sun,models,hits,restHits,stripe,targets,illuminate,updateClock}
+function booksStack(x,y,z){
+ for(let i=0;i<3;i++){
+   const a=i*.28,h=y+.065+i*.13
+   for(const dy of [-.055,.055])box(x,h+dy,z,.63,.019,.48,palette[i],.007).rotation.y=a
+   box(x,h,z,.594,.092,.45,0xf2d6ac,.008).rotation.y=a
+   box(x-.296*Math.cos(a),h,z+.296*Math.sin(a),.038,.125,.48,palette[i],.012).rotation.y=a
+ }
+}
 }
 const rooms=[createRoom(0),createRoom(1)]
 let active=rooms[0]
@@ -346,13 +415,14 @@ const hoverDuration=300
 const idleSpeed=.25
 let lastSpin=0,rotation=0,hovering=false
 function nameFor(label){
+ if(label==='Clock')return 'Clock'
  if(shelfItems.has(label))return 'Projects'
  return label==='Cream cushion'?'About me':label
 }
 function describe(){
  const descriptions={
    Lamp:lampOn[room]?'Turn the lamp off':'Turn the lamp on',
-   Posters:'View posters',Music:'Open record player',Notifications:'Read notifications',Projects:'View projects',
+   Clock:'View time',Posters:'View posters',Music:'Open record player',Notifications:'Read notifications',Projects:'View projects',
    'Desk notes':'Read desk notes','Off the clock':'Off the clock','About me':'About me'
  }
  hint.textContent=descriptions[nameFor(focus)]||(touch.matches?'Tap objects to explore':'Hover near objects to explore')
@@ -384,7 +454,7 @@ function activate(label){
    return
  }
  hover(null)
- if(reduce){open(nameFor(label));return}
+ if(reduce){open(nameFor(label),label);return}
  motion={label,start:quiet,clicked:true}
  animate()
 }
@@ -429,7 +499,7 @@ function pose(now){
    const u=T.MathUtils.clamp((now-start)/(clicked?380:4100/idleSpeed),0,1)
    if(u===1){
      motion=null
-     if(clicked)open(nameFor(label))
+     if(clicked)open(nameFor(label),label)
    }else if(!clicked)cue=.42*Math.sin(Math.PI*u)**2
  }
  hovering=false
@@ -547,11 +617,16 @@ function change(dir){
 }
 describe()
 let ready=false
-new ResizeObserver(()=>{
+const gl=renderer.getContext()
+const maxSide=Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),...gl.getParameter(gl.MAX_VIEWPORT_DIMS))
+function resizeRoom(){
  width=stage.clientWidth;height=stage.clientHeight
  if(!width||!height)return
- renderer.setPixelRatio(Math.min(2,devicePixelRatio,Math.sqrt(2200000/(width*height))))
- renderer.setSize(width,height,false)
+ // Browser zoom changes DPR, while pinch zoom can leave the CSS box and DPR unchanged.
+ const density=devicePixelRatio*(window.visualViewport?.scale||1)
+ const ratio=Math.min(Math.max(2,density),Math.sqrt(12582912/(width*height)),maxSide/Math.max(width,height))
+ if(ready&&canvas.width===Math.floor(width*ratio)&&canvas.height===Math.floor(height*ratio))return
+ renderer.setDrawingBufferSize(width,height,ratio)
  updateUnit()
  if(!ready){
    // Upload buffers, compile the second room and cache its shadows before interaction.
@@ -559,7 +634,16 @@ new ResizeObserver(()=>{
    ready=true
  }
  render()
-}).observe(stage)
+}
+new ResizeObserver(resizeRoom).observe(stage)
+window.visualViewport?.addEventListener('resize',resizeRoom)
+function watchDensity(){
+ matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change',()=>{
+   resizeRoom()
+   watchDensity()
+ },{once:true})
+}
+watchDensity()
 function updateUnit(){
  unit=Math.min(width/10.25,height/Math.max(9.05,9*Math.sin(tilt)+4.85*Math.cos(tilt)+.58))
 }
@@ -654,5 +738,12 @@ canvas.onkeydown=e=>{
  }
 }
 canvas.onblur=()=>hover(null)
+// Schedule a redraw only at minute boundaries, even when the room is idle.
+function tickClock(){
+ rooms[0].updateClock()
+ if(active===rooms[0])animate()
+ setTimeout(tickClock,60000-Date.now()%60000)
+}
+setTimeout(tickClock,60000-Date.now()%60000)
 return {switchRoom:change,setPlaying}
 }

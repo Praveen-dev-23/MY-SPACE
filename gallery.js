@@ -2,7 +2,7 @@ import {createIcons,ChevronLeft,ChevronRight} from 'lucide'
 import {posters,posterUrl} from './portfolio.js'
 import './gallery.css'
 
-export function createGallery(){
+export function createGallery(label){
  const gallery=document.createElement('figure')
  gallery.className='gallery'
  gallery.innerHTML=`
@@ -25,9 +25,11 @@ export function createGallery(){
  const count=gallery.querySelector('small span')
  let index=0
  function show(i){
+   print.style.setProperty('--turn',i<index?'-32deg':'32deg')
    index=(i+posters.length)%posters.length
    const poster=posters[index]
    title.textContent=poster.title
+   if(label)label.textContent=poster.title
    description.textContent=poster.description||''
    count.textContent=String(index+1).padStart(2,'0')+' / '+String(posters.length).padStart(2,'0')
    const image=new Image()
@@ -55,15 +57,20 @@ export function createGallery(){
  })
  let start
  print.onpointerdown=e=>{
-   start={x:e.clientX,y:e.clientY}
-   print.setPointerCapture(e.pointerId)
+   if(!e.isPrimary||e.button!==0)return
+   start={x:e.clientX,y:e.clientY,id:e.pointerId,time:e.timeStamp}
  }
  print.onpointercancel=()=>{start=null}
  print.onpointerup=e=>{
-   if(!start)return
+   if(!start||start.id!==e.pointerId)return
    const dx=e.clientX-start.x,dy=e.clientY-start.y
+   const quick=e.timeStamp-start.time<260
    start=null
-   if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.5)show(index+(dx<0?1:-1))
+   // A quick flick browses prints. A deliberate drag turns the entire frame.
+   if(quick&&Math.abs(dx)>Math.max(60,print.clientWidth*.2)&&Math.abs(dx)>Math.abs(dy)*1.5){
+     e.preventDefault()
+     show(index+(dx<0?1:-1))
+   }
  }
  return gallery
 }

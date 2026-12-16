@@ -1,17 +1,24 @@
+import {finishes} from './lounge-finishes.js'
 import {createGallery} from './gallery.js'
 import {createPlayer} from './player.js'
 import '@fontsource/dm-serif-display/latin-400.css'
 import './style.css'
-import {createIcons,Box,ArrowUpRight,Move,ChevronLeft,ChevronRight,MousePointerClick,X} from 'lucide'
+import './popups.css'
+import {showClock} from './shelf-clock.js'
+import './study-popups.css'
+import './devices.css'
+import {buildSolid} from './solid.js'
+import {createIcons,Box,ArrowUpRight,Move,ChevronLeft,ChevronRight,MousePointerClick,X,UserRound,LibraryBig,Bell,NotebookPen,Camera} from 'lucide'
 import {profile as p} from './portfolio.js'
 import {setup} from './scene.js'
 const $=s=>document.querySelector(s)
-const icons=()=>createIcons({icons:{Box,ArrowUpRight,Move,ChevronLeft,ChevronRight,MousePointerClick,X}})
+const icons=()=>createIcons({icons:{Box,ArrowUpRight,Move,ChevronLeft,ChevronRight,MousePointerClick,X,UserRound,LibraryBig,Bell,NotebookPen,Camera}})
 icons()
 document.title=$('#brand').textContent=p.name+'’s Space'
 for(let key of ['role','intro'])$('#'+key).textContent=p[key]
 $('#person').textContent=p.name
 const dialog=$('dialog'),article=$('article')
+for(const [key,color] of Object.entries(finishes))dialog.style.setProperty('--lounge-'+key,color)
 function add(tag,text,parent=article){
  const el=document.createElement(tag);el.textContent=text;parent.append(el);return el
 }
@@ -19,28 +26,161 @@ function link(text,url,parent){
  if(!url)return
  let a=add('a',text+' ↗',parent);a.href=url;a.target='_blank';a.rel='noopener'
 }
-function open(title){
+const emblems={'About me':'user-round',Projects:'library-big',Notifications:'bell','Desk notes':'notebook-pen','Off the clock':'camera'}
+const shell=$('.case')
+// The keyboard is a separate plane so the display can scroll independently.
+const keyboard=add('div','',shell)
+keyboard.className='laptop-base'
+keyboard.setAttribute('aria-hidden','true')
+const rows=[
+ ['esc','☀','☼','▤','⌕','♩','☾','◀◀','▶Ⅱ','▶▶','◁','◀','◀︎))','◉'],
+ ['~',...'1234567890-=','delete'],
+ ['tab',...'QWERTYUIOP[]','\\'],
+ ['caps lock',..."ASDFGHJKL;'",'return'],
+ ['shift',...'ZXCVBNM,./','shift'],
+ ['fn','control','option','⌘',' ','⌘','option','←','↕','→']
+]
+for(const keys of rows){
+ const row=add('span','',keyboard)
+ for(const key of keys){
+   const cap=add('i',key,row)
+   if(key.length>3)cap.className='modifier'
+ }
+}
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+const face=$('.face')
+let tiltDrag=null,solid=null,restAngle=0
+function turnOver(direction){
+ restAngle+=180*direction
+ shell.style.setProperty('--rest',restAngle+'deg')
+ const reversed=Math.abs(restAngle%360)===180
+ const back=solid.querySelector('.reverse')
+ face.inert=reversed
+ back.inert=!reversed
+ const control=reversed?back.querySelector('button'):$('#close')
+ control.focus({preventScroll:true,focusVisible:!tiltDrag})
+}
+dialog.addEventListener('keydown',e=>{
+ if(!solid||tiltDrag||e.defaultPrevented||e.target.matches("input")||!['ArrowLeft','ArrowRight'].includes(e.key))return
+ e.preventDefault()
+ e.stopPropagation()
+ if(!e.repeat)turnOver(e.key==='ArrowRight'?1:-1)
+})
+function centerCard(){
+ tiltDrag=null
+ shell.classList.remove('tilting')
+ shell.style.removeProperty('--pitch')
+ shell.style.removeProperty('--yaw')
+}
+// Clamp the combined tilt so diagonals lean as far as the cardinal directions.
+function tiltCard(x,y){
+ const degrees=(tiltDrag?12:7)/Math.max(1,Math.hypot(x,y))
+ shell.style.setProperty('--pitch',(-y*degrees)+'deg')
+ shell.style.setProperty('--yaw',(x*degrees)+'deg')
+}
+function updateTouchArea(){
+ face.classList.toggle('can-tilt',face.scrollHeight<=face.clientHeight+1)
+}
+const sizeWatch=new ResizeObserver(updateTouchArea)
+sizeWatch.observe(face)
+sizeWatch.observe(article)
+shell.addEventListener('pointerdown',e=>{
+ if(!e.isPrimary||e.button!==0||e.target.closest('button,a,input'))return
+ tiltDrag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:0}
+ if(solid)tiltDrag.distance=Math.min(dialog.offsetWidth*.57,300)
+ shell.classList.add('tilting')
+ // Keep the print as the capture target so the gallery can also recognize swipes.
+ const target=e.target.closest('.print')||shell
+ target.setPointerCapture(e.pointerId)
+})
+dialog.onpointermove=e=>{
+ if(!e.isPrimary)return
+ if(tiltDrag){
+   if(e.pointerId!==tiltDrag.id)return
+   const dx=e.clientX-tiltDrag.x,dy=e.clientY-tiltDrag.y
+   if(solid){
+     tiltDrag.yaw=Math.max(-180,Math.min(180,dx*180/tiltDrag.distance))
+     shell.style.setProperty('--yaw',tiltDrag.yaw+'deg')
+     shell.style.setProperty('--pitch',Math.max(-65,Math.min(65,-dy*.4))+'deg')
+   }else tiltCard(dx/85,dy/85)
+   return
+ }
+ if(reduced.matches||e.pointerType!=='mouse'||e.buttons)return
+ const rect=dialog.getBoundingClientRect()
+ const x=2*(e.clientX-rect.left)/rect.width-1
+ const y=2*(e.clientY-rect.top)/rect.height-1
+ if(Math.max(Math.abs(x),Math.abs(y))>1)return centerCard()
+ tiltCard(x,y)
+}
+shell.addEventListener('pointerup',e=>{
+ if(solid&&tiltDrag?.id===e.pointerId){
+   if(!e.defaultPrevented&&Math.abs(tiltDrag.yaw)>90)turnOver(Math.sign(tiltDrag.yaw))
+   centerCard()
+ }
+})
+shell.addEventListener('lostpointercapture',e=>{
+ if(tiltDrag?.id===e.pointerId)centerCard()
+})
+dialog.onpointerleave=()=>{if(!tiltDrag)centerCard()}
+function resetPopup(){
+ centerCard()
+ solid?.remove()
+ solid=null
+ restAngle=0
+ face.inert=false
+ shell.style.removeProperty('--rest')
+}
+// A queued close event can arrive after another object has already opened.
+dialog.onclose=()=>{if(!dialog.open)resetPopup()}
+function open(title,source){
  if(dialog.open)return
+ resetPopup()
  article.replaceChildren()
+ const book=title==='Projects'&&source
+ const objects={'Desk notes':'paper',Clock:'clock',Notifications:'laptop',Posters:'poster',Music:'music'}
+ dialog.dataset.object=book?'book':objects[title]||''
+ if(dialog.dataset.object)solid=buildSolid(shell,dialog.dataset.object,p.name)
  dialog.ariaLabel=title
  dialog.classList.toggle('updates',title==='Notifications')
- if(title==='Music')article.append(player)
- else if(title==='Posters')article.append(createGallery())
- else add('h2',title)
- if(title==='Projects'){
- for(let project of p.projects){
- let row=add('div','');add('strong',project.title,row);add('p',project.description,row);link('View on GitHub',project.url,row)
+ if(title==='Clock')showClock(article,dialog)
+ else if(book){
+   const cover=add('div','')
+   cover.className='title-page'
+   add('small',p.name,cover)
+   add('h2',title,cover)
+   add('span','✦',cover).setAttribute('aria-hidden','true')
  }
- }else if(title==='Notifications')p.updates.forEach(u=>add('div',u))
- else if(title!=='Music'&&title!=='Posters')add('p',{'About me':p.about,'Desk notes':p.notes,'Off the clock':p.hobbies}[title])
+ else if(title==='Desk notes')add('h2',title)
+ else if(title==='Notifications'){
+   const heading=add('h2',title)
+   add('i','',heading).dataset.lucide='bell'
+   const list=add('ul','')
+   for(const update of p.updates)add('li',update,list)
+   createIcons({icons:{Bell},root:heading})
+ }
+ else if(title==='Music')article.append(player)
+ else if(title==='Posters')article.append(createGallery(solid.querySelector('.print-label')))
+ else {
+   const badge=add('span','')
+   badge.className='emblem'
+   badge.setAttribute('aria-hidden','true')
+   add('i','',badge).dataset.lucide=emblems[title]
+   icons()
+   add('h2',title)
+ }
+ if(title==='Projects'){
+ const list=book?add('ol',''):article
+ for(let project of p.projects){
+ let row=add(book?'li':'div','',list);add('strong',project.title,row);add('p',project.description,row);link('View on GitHub',project.url,row)
+ }
+ }else if(title!=='Notifications'&&title!=='Music'&&title!=='Posters'&&title!=='Clock')add('p',{'About me':p.about,'Desk notes':p.notes,'Off the clock':p.hobbies}[title])
  if(title==='About me'){link('GitHub',p.github);if(p.email)link(' Email me','mailto:'+p.email)}
- dialog.showModal();dialog.scrollTop=0
+ dialog.showModal();$('.face').scrollTop=0
  if(title==='Posters')article.querySelector('[aria-label="Next poster"]')?.focus({preventScroll:true})
 }
 $('#close').onclick=()=>dialog.close()
 dialog.onclick=e=>{
- const r=dialog.getBoundingClientRect()
- if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dialog.close()
+ if(e.target===dialog)dialog.close()
 }
 document.querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>open(el.dataset.open))
 const {switchRoom,setPlaying}=setup($('#stage'),open,displayRoom)
