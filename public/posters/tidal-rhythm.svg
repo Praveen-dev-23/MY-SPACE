@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1290" viewBox="0 0 1000 1290">
+  <title>Tidal Rhythm</title>
+  <defs>
+    <path id="wave" d="M-100 640Q50 510 200 640T500 640T800 640T1100 640"/>
+    <g id="sea">
+      <use href="#wave"/><use href="#wave" y="42"/><use href="#wave" y="84"/>
+      <use href="#wave" y="126"/><use href="#wave" y="168"/><use href="#wave" y="210"/>
+    </g>
+    <path id="star" d="M0 -24 Q2 -2 18 0 Q2 2 0 24 Q-2 2 -18 0 Q-2 -2 0 -24"/>
+  </defs>
+  <rect width="1000" height="1290" fill="#152e42"/>
+  <g fill="#ffdea1">
+    <path d="M570 122 A201 201 0 1 0 698 367 A188 188 0 0 1 570 122"/>
+    <use href="#star" x="240" y="200"/><use href="#star" x="614" y="252"/>
+    <use href="#star" x="839" y="428"/><use href="#star" x="138" y="468"/>
+    <use href="#star" x="817" y="136"/>
+    <circle cx="145" cy="77" r="5"/><circle cx="773" cy="295" r="7"/>
+    <circle cx="310" cy="488" r="6"/><circle cx="106" cy="302" r="6"/>
+  </g>
+  <g stroke-width="24" fill="none">
+    <use href="#sea" stroke="#f5c87e"/>
+    <use href="#sea" stroke="#8bc0b4" y="252"/>
+    <use href="#sea" stroke="#497d8d" y="504"/>
+  </g>
+</svg>

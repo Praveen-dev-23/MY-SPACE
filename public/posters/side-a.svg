@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1290" viewBox="0 0 1000 1290">
+  <title>Side A</title>
+  <rect width="1000" height="1290" fill="#df6537"/>
+  <g fill="none" stroke="#ffd18b" stroke-width="50">
+    <path d="M-40 128H490A547 547 0 0 1 1037 675V1330"/>
+    <path d="M-40 215H490A460 460 0 0 1 950 675V1330"/>
+    <path d="M-40 302H490A373 373 0 0 1 863 675V1330"/>
+  </g>
+  <circle cx="386" cy="723" r="518" fill="#192522"/>
+  <g stroke="#576557" stroke-width="4" fill="none">
+    <circle cx="386" cy="723" r="465"/><circle cx="386" cy="723" r="449"/>
+    <circle cx="386" cy="723" r="365"/><circle cx="386" cy="723" r="349"/>
+    <circle cx="386" cy="723" r="265"/><circle cx="386" cy="723" r="249"/>
+  </g>
+  <circle cx="386" cy="723" r="178" fill="#df6537"/>
+  <circle cx="386" cy="723" r="24" fill="#ffebc4"/>
+  <path fill="#ffebc4" d="M832 1290h-98L453 818a39 39 0 1 1 69-38Z"/>
+</svg>
