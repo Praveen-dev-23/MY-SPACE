@@ -1,11 +1,10 @@
 import * as T from 'three'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { bookStyle, coverTitle, paintCover, projects, paintPage, heading } from './book-art.js'
+import { bookStyle, coverTitle, projects, paintPage, heading } from './book-art.js'
 
 const { PI, sin, cos } = Math
 const columns = 96, rows = 32
 const pageWidth = .916, pageHeight = 1.248
-const halfBlock = .094, board = .036
+const halfBlock = .094, board = .042
 
 function texture(width, height, paint) {
   const canvas = document.createElement('canvas')
@@ -71,9 +70,48 @@ function shade(geometry) {
   geometry.setAttribute('color', colors)
 }
 
+// A single padded jacket runs from one fore-edge around the spine to the
+// other. Its middle follows a circular arc as the two boards open.
+function createJacket(root) {
+  const geometry = new T.BoxGeometry(2, 1.32, board, 64, 12, 8)
+  const pos = geometry.attributes.position
+  const normal = geometry.attributes.normal
+  const material = new T.MeshStandardMaterial({ color: bookStyle.binding, roughness: .66 })
+  const jacket = new T.Mesh(geometry, material)
+  jacket.castShadow = true
+  jacket.frustumCulled = false
+  root.add(jacket)
+
+  // Concentrate vertices along the rolled edges, leaving the faces flat.
+  const bevel = board / 2
+  const vertices = []
+  for (let i = 0; i < pos.count; i++) {
+    const u = pos.getX(i), v = pos.getY(i) / .66
+    const end = Math.max(0, (Math.abs(u) - .8125) / .1875)
+    const rim = Math.max(0, (Math.abs(v) - .5) * 2)
+    const n = new T.Vector3(Math.sign(u) * end, Math.sign(v) * rim, pos.getZ(i) / bevel).normalize()
+    const length = end ? 1 - bevel + Math.abs(n.x) * bevel : Math.max(0, Math.abs(u) - .75) * 16 * (1 - bevel)
+    const height = rim ? Math.sign(v) * (.66 - bevel) + n.y * bevel : v * 2 * (.66 - bevel)
+    vertices.push({ n, length, height, radius: halfBlock + bevel - n.z * bevel,
+      fraction: T.MathUtils.clamp((.75 - u) / 1.5, 0, 1) })
+  }
+  function bend(progress) {
+    const angle = PI * (1 - progress)
+    vertices.forEach(({ n, length, height, radius, fraction }, i) => {
+      const theta = angle * fraction
+      const x = fraction === 1 ? -length : length
+      const c = cos(theta), s = sin(theta)
+      pos.setXYZ(i, x*c - radius*s, height, -x*s - radius*c)
+      normal.setXYZ(i, n.x*c + n.z*s, n.y, n.z*c - n.x*s)
+    })
+    pos.needsUpdate = normal.needsUpdate = true
+    geometry.computeBoundingSphere()
+  }
+  return { bend, material }
+}
+
 function createBinding(root) {
-  const cloth = new T.MeshStandardMaterial({ color: bookStyle.binding })
-  const front = new T.MeshPhysicalMaterial({ roughness: .92, sheen: .75, sheenColor: 0xb8512e, sheenRoughness: .8 })
+  const jacket = createJacket(root)
   const blank = texture(1920, 2560, ctx => {
     ctx.fillStyle = bookStyle.paper
     ctx.fillRect(0, 0, 1920, 2560)
@@ -81,18 +119,16 @@ function createBinding(root) {
   })
   const edge = new T.MeshLambertMaterial({ color: bookStyle.edges })
   const liner = new T.MeshLambertMaterial({ color: bookStyle.paper })
-  const spine = new T.Mesh(new RoundedBoxGeometry(.07, 1.32, 2 * (halfBlock + board), 5, .034), cloth)
-  root.add(spine)
-
+  // Fill the rounded back of the page block until the stacks fan apart.
+  const closedHeight = 1.258
+  const spinePaper = new T.Mesh(
+    new T.CylinderGeometry(halfBlock, halfBlock, closedHeight, 32, 1, false, PI, PI), edge
+  )
+  root.add(spinePaper)
   function stack(left) {
     const group = new T.Group()
     if (left) group.scale.x = -1
     root.add(group)
-    const cover = new T.Mesh(new RoundedBoxGeometry(1, 1.32, board, 4, .009),
-      left ? [cloth, cloth, cloth, cloth, cloth, front] : cloth)
-    cover.position.set(.5, 0, -halfBlock - board / 2)
-    cover.castShadow = true
-    group.add(cover)
     const surface = new T.MeshLambertMaterial({ map: blank, vertexColors: true })
     // The visible ledges grow narrower toward the top sheet. All layers
     // meet at the spine and flatten together when the covers close.
@@ -100,7 +136,8 @@ function createBinding(root) {
     const blocks = Array.from({ length: layers }, (_, i) => {
       const width = pageWidth + .016 * i
       const depth = halfBlock / layers
-      const shape = new T.BoxGeometry(width, pageHeight + i * .006, depth, columns, 1, 1)
+      const blockHeight = pageHeight + i * .006
+      const shape = new T.BoxGeometry(width, blockHeight, depth, columns, 1, 1)
       shape.translate(width / 2, 0, -depth / 2)
       if (!i) shade(shape)
       const block = new T.Mesh(shape, [edge, edge, edge, edge, i ? liner : surface, edge])
@@ -113,6 +150,8 @@ function createBinding(root) {
       // covers separate. The printed top leaf travels furthest.
       return (amount, fan) => {
         const spread = fan * ((layers - i) / layers) ** 2
+        block.scale.x = T.MathUtils.lerp(.954 / width, 1, amount)
+        block.scale.y = T.MathUtils.lerp(closedHeight / blockHeight, 1, amount)
         block.rotation.y = -spread
         for (let k = 0; k < pos.count; k++) {
           const z = flat[3 * k + 2]
@@ -127,7 +166,7 @@ function createBinding(root) {
         shape.computeVertexNormals()
       }
     })
-    return { group, cover, surface, flex: (amount, fan) => blocks.forEach(bend => bend(amount, fan)) }
+    return { group, surface, flex: (amount, fan) => blocks.forEach(bend => bend(amount, fan)) }
   }
   const left = stack(true), right = stack(false)
   const leaf = new T.PlaneGeometry(pageWidth, pageHeight, columns, rows)
@@ -141,17 +180,13 @@ function createBinding(root) {
     return mesh
   })
 
-  // Let the cover lead the outer edge of the paper by a few degrees.
-  const hinge = new T.Group()
-  hinge.scale.x = -1
-  hinge.add(left.cover)
-  root.add(hinge)
-
   function open(amount, coverProgress) {
-    hinge.rotation.y = PI * (1 - coverProgress)
+    jacket.bend(coverProgress)
+    const fill = 1 - T.MathUtils.smoothstep(coverProgress, 0, .5)
+    spinePaper.visible = fill > 0
+    spinePaper.scale.set(fill, 1, fill)
+    spinePaper.rotation.y = -PI * coverProgress / 2
     left.group.rotation.y = PI * (1 - amount)
-    spine.rotation.y = -PI / 2 * amount
-    spine.position.set(-.023 * cos(amount * PI / 2), 0, -halfBlock * sin(amount * PI / 2))
     // Keep the two text blocks flat until the boards have separated.
     const bend = T.MathUtils.smoothstep(amount, .18, 1)
     const fan = sin(PI * amount) ** 2
@@ -192,31 +227,8 @@ function createBinding(root) {
     leaf.computeVertexNormals()
   }
   const ready = Promise.allSettled(Object.values(bookStyle.fonts).map(font => document.fonts.load(font)))
-  // Repaint one texture instead of retaining ten full-resolution covers.
-  let lastCover
-  function selectCover(title, color) {
-    const key = title + '/' + color
-    if (key === lastCover) return
-    const style = { ...bookStyle }
-    if (color != null) {
-      const base = new T.Color(color)
-      style.binding = '#' + base.getHexString()
-      style.clothLight = '#' + base.clone().lerp(new T.Color(0xffffee), .11).getHexString()
-      style.clothDark = '#' + base.clone().multiplyScalar(.42).getHexString()
-      if (base.g > .28) style.foil = '#573316'
-    }
-    cloth.color.set(style.binding)
-    front.sheenColor.set(style.clothLight)
-    front.map ??= texture(3000, 3960, () => {})
-    const ctx = front.map.image.getContext('2d')
-    ctx.save()
-    ctx.setTransform(-3, 0, 0, 3, 3000, 0)
-    paintCover(ctx, title, style)
-    ctx.restore()
-    grain(ctx, 24)
-    front.map.needsUpdate = true
-    front.needsUpdate = true
-    lastCover = key
+  function selectCover(color) {
+    jacket.material.color.set(color ?? bookStyle.binding)
   }
   return { open, turn, ready, selectCover, paper: blank.image }
 }
@@ -259,7 +271,7 @@ export function createBook() {
       renderer.setSize(Math.round(width * ratio), Math.round(height * ratio), false)
     }
     camera.aspect = width / height
-    const view = Math.max(1.86, (1.32 + 1.04 * opening + .36 * sin(PI * opening)) / camera.aspect)
+    const view = Math.max(1.86, (1.76 + .60 * opening + .36 * sin(PI * opening)) / camera.aspect)
     camera.fov = 2 * Math.atan(view / (2 * camera.position.z)) * 180 / PI
     // More headroom above the binding for the upright board and leaf.
     camera.setViewOffset(width, height, 0, -.085 * height, width, height)
@@ -268,9 +280,8 @@ export function createBook() {
   const book = createBinding(binding)
   let current = createSpread(book.paper), spare = createSpread(book.paper)
   // Upload the first spread under the closed cover before the opening starts.
-  let firstProject, title, color
+  let firstProject
   function prepare() {
-    book.selectCover(title, color)
     current.paint(firstProject)
   }
   let ready = false
@@ -287,9 +298,9 @@ export function createBook() {
     const swing = stage(.09, .94)
     const settle = stage(.67, 1)
     opening = swing
-    binding.position.x = -.5 * (1 - swing)
+    binding.position.x = -.432 * (1 - swing)
     pivot.position.y = .035 * (lift - settle)
-    pivot.rotation.set(-.38 + .22 * lift - .34 * settle, -.43 * (1 - lift) - .04 * settle, .02 + .025 * settle)
+    pivot.rotation.set(-.87 + .71 * lift - .34 * settle, -.18 * (1 - lift) - .04 * settle, -.46 * (1 - lift) + .045 * settle)
     pivot.scale.set(1 + .05 * swing, 1 - .07 * swing, 1)
     book.open(swing, swing + .03 * sin(PI * swing))
   }
@@ -373,8 +384,9 @@ export function createBook() {
     canvas, controls,
     start(selection) {
       firstProject = selection.projectIndex ?? 0
-      color = selection.color
-      title = color == null ? coverTitle : heading(firstProject)
+      const { color } = selection
+      book.selectCover(color)
+      const title = color == null ? coverTitle : heading(firstProject)
       active = true
       index = -1
       controls.hidden = true

@@ -31,7 +31,7 @@ try{
      return {frames:a.length,elapsed:Math.round(elapsed),fps:+(1000*gaps.length/elapsed).toFixed(1),p95:+gaps[Math.floor(gaps.length*.95)]?.toFixed(2),longest:+gaps.at(-1)?.toFixed(2)}
    }))
  }
- for(const room of ['study','lounge']){
+ for(const [room,next] of [['study','The Lounge'],['lounge','The Aquarium'],['aquarium','The Study']]){
    const x=r.x+.5*r.width,y=r.y+.85*r.height
    await page.mouse.move(x,y);await page.mouse.down()
    let i=0
@@ -40,10 +40,10 @@ try{
      await shot(room+i++)
    }
    await page.mouse.up()
-   const target=room==='study'?[905,345]:[665,390]
+   const target=room==='study'?[905,345]:room==='lounge'?[665,390]:[r.x+r.width*.35,r.y+r.height*.42]
    await measure(room+' hover',()=>page.mouse.move(...target),2100)
    await measure(room+' turn',()=>page.click('[aria-label="Next room"]'),2950)
-   assert.equal(await page.innerText('#room'),room==='study'?'The Lounge':'The Study')
+   assert.equal(await page.innerText('#room'),next)
  }
  await page.click('[aria-label="Previous room"]')
  for(let i=0;i<6;i++){

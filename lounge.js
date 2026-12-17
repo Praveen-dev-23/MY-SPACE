@@ -1,28 +1,16 @@
 import {cushionLabels} from './cushion.js'
 import {finishes} from './lounge-finishes.js'
-import {pillow} from './details.js'
+import {leather} from './materials.js'
+import {pillow,tuft,plant} from './details.js'
 // A listening room with brass trim, a night skyline and a walnut hi-fi.
-export function lounge({box,cyl,mesh,piping,texture,cloth,finish,interactive,end,shadow,lamp,mat,T}){
+export function lounge({box,cyl,mesh,piping,texture,skyline,cloth,finish,interactive,end,shadow,lamp,mat,T}){
  const {walnut,brass,cream,ink,wine}=Object.fromEntries(
    Object.entries(finishes).map(([key,color])=>[key,parseInt(color.slice(1),16)])
  )
  for(let i=0;i<35;i++)box(-2.88,2.225,-2.77+i*.163,.08,3.76,.122,walnut,.018)
  for(let x=-2.7;x<3;x+=.68)box(x,.9525,-2.87,.048,1.215,.06,0x304743)
  box(0,1.56,-2.84,5.86,.08,.14,brass)
- const skyline=texture(c=>{
- const sky=c.createLinearGradient(0,0,0,512);sky.addColorStop(0,'#102039');sky.addColorStop(.74,'#bc6961');sky.addColorStop(1,'#ffae64')
- c.fillStyle=sky;c.fillRect(0,0,512,512)
- c.fillStyle='#fff1bb'
- for(let i=0;i<100;i++)c.fillRect(i*137%512,i*i*53%280,1.6,3)
- c.beginPath();c.ellipse(349,142,34,75,0,0,7);c.fill()
- for(let j=0;j<2;j++)for(let i=0;i<24;i++){
- const x=i*23-j*9,y=318+94*j+Math.sin(i*45+j)*79
- c.fillStyle=j?'#16202a':'#393445';c.fillRect(x,y,25,512-y)
- c.fillStyle='#ffc274'
- for(let u=0;u<3;u++)for(let v=0;v<10;v++)if((u*7+v*5+i)%4===0)c.fillRect(x+4+6*u,y+12+19*v,2.6,7)
- }
- },2048)
- box(0,2.96,-2.84,4.44,1.97,.12,walnut)
+ box(0,2.96,-2.84,4.44,1.97,.12,walnut).castShadow=false
  mesh(new T.PlaneGeometry(4.26,1.8),skyline,0,2.96,-2.766)
  for(let x of [-.72,.72])box(x,2.96,-2.74,.055,1.85,.09,walnut)
  function ring(x,y,z,r,wire,color,axis){
@@ -49,6 +37,19 @@ export function lounge({box,cyl,mesh,piping,texture,cloth,finish,interactive,end
  cyl(-1.55,y,z,r*.49,.055,ink).rotation.z=1.571
  }}
  for(let i=0;i<17;i++)box(-1.62,.57,-.47+i*.085,.085,.71,.073,[brass,cream,wine,ink][i%4])
+ plant(mesh,-2.27,1.05,-1.13,1.04)
+ // Park a pair of headphones on the stand beside the turntable.
+ cyl(-2.16,1.085,1.49,.23,.07,walnut)
+ cyl(-2.16,1.49,1.49,.022,.81,brass)
+ cyl(-2.16,1.885,1.49,.043,.28,walnut).rotation.z=Math.PI/2
+ mesh(new T.TorusGeometry(.326,.044,12,48,Math.PI),ink,-2.11,1.61,1.49).rotation.y=Math.PI/2
+ for(const side of [-1,1]){
+   const z=1.49+side*.318
+   cyl(-2.11,1.52,z,.145,.121,ink)
+     .rotation.x=Math.PI/2
+   cyl(-2.11,1.52,z+side*.062,.114,.014,brass).rotation.x=Math.PI/2
+   cyl(-2.11,1.52,z+side*.072,.09,.014,walnut).rotation.x=Math.PI/2
+ }
  interactive('Music')
  box(-2.15,1.14,.23,1.13,.18,1.59,brass,.035)
  box(-2.15,1.152,.23,1.136,.066,1.596,walnut,.012)
@@ -74,10 +75,10 @@ export function lounge({box,cyl,mesh,piping,texture,cloth,finish,interactive,end
  for(const x of [-.85,1.95])cyl(x,.09,-1.07,.083,.18,walnut,.065)
  box(.55,.43,-1.72,3.53,.55,1.65,wine,.18)
  for(let s of [-1,1]){
- piping(.55+s*.74,.82,-1.53,1.46,1.33,.15,0xe5875c)
- box(.55+s*.74,.78,-1.53,1.46,.34,1.33,0xbc5134,.15)
- box(.55+s*.74,1.17,-2.26,1.51,1.43,.46,wine,.21)
- piping(.55+s*1.64,1.31,-1.71,.42,1.77,.19,0xcd6749)
+ piping(.55+s*.74,.82,-1.53,1.46,1.33,.15,0x572721)
+ box(.55+s*.74,.78,-1.53,1.46,.34,1.33,leather.cushion,.15)
+ tuft(box(.55+s*.74,1.17,-2.26,1.51,1.43,.46,wine,.21),[-.41,0,.41],[.02,.39],.08)
+ piping(.55+s*1.64,1.31,-1.71,.42,1.77,.19,0x50251e)
  box(.55+s*1.64,.89,-1.71,.42,1.23,1.77,wine,.19)
  }
  const pillowMap=texture(c=>{

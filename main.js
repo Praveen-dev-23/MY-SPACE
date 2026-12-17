@@ -1,3 +1,4 @@
+import {turnDistance,dragAngles,hoverAngles} from './object-rotation.js'
 import {createBook} from './book.js'
 import {createGlobe} from './globe.js'
 import {finishes} from './lounge-finishes.js'
@@ -79,9 +80,9 @@ function centerCard(){
 }
 // Clamp the combined tilt so diagonals lean as far as the cardinal directions.
 function tiltCard(x,y){
- const degrees=(tiltDrag?12:7)/Math.max(1,Math.hypot(x,y))
- shell.style.setProperty('--pitch',(-y*degrees)+'deg')
- shell.style.setProperty('--yaw',(x*degrees)+'deg')
+ const {pitch,yaw}=hoverAngles(x,y,tiltDrag?12:7)
+ shell.style.setProperty('--pitch',pitch+'deg')
+ shell.style.setProperty('--yaw',yaw+'deg')
 }
 function updateTouchArea(){
  face.classList.toggle('can-tilt',face.scrollHeight<=face.clientHeight+1)
@@ -90,25 +91,26 @@ const sizeWatch=new ResizeObserver(updateTouchArea)
 sizeWatch.observe(face)
 sizeWatch.observe(article)
 shell.addEventListener('pointerdown',e=>{
- if(dialog.matches('.globe,[data-object=book]'))return
+ if(dialog.matches('.globe,[data-object=book],[data-object=aquarium]'))return
  if(!e.isPrimary||e.button!==0||e.target.closest('button,a,input'))return
  tiltDrag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:0}
- if(solid)tiltDrag.distance=Math.min(dialog.offsetWidth*.57,300)
+ if(solid)tiltDrag.distance=turnDistance(dialog.offsetWidth)
  shell.classList.add('tilting')
  // Keep the print as the capture target so the gallery can also recognize swipes.
  const target=e.target.closest('.print')||shell
  target.setPointerCapture(e.pointerId)
 })
 dialog.onpointermove=e=>{
- if(dialog.matches('.globe,[data-object=book]'))return
+ if(dialog.matches('.globe,[data-object=book],[data-object=aquarium]'))return
  if(!e.isPrimary)return
  if(tiltDrag){
    if(e.pointerId!==tiltDrag.id)return
    const dx=e.clientX-tiltDrag.x,dy=e.clientY-tiltDrag.y
    if(solid){
-     tiltDrag.yaw=Math.max(-180,Math.min(180,dx*180/tiltDrag.distance))
+     const {pitch,yaw}=dragAngles(dx,dy,tiltDrag.distance)
+     tiltDrag.yaw=yaw
      shell.style.setProperty('--yaw',tiltDrag.yaw+'deg')
-     shell.style.setProperty('--pitch',Math.max(-65,Math.min(65,-dy*.4))+'deg')
+     shell.style.setProperty('--pitch',pitch+'deg')
    }else tiltCard(dx/85,dy/85)
    return
  }
@@ -130,6 +132,7 @@ shell.addEventListener('lostpointercapture',e=>{
 })
 dialog.onpointerleave=()=>{if(!tiltDrag)centerCard()}
 function resetPopup(){
+ tank.stop()
  book?.stop()
  globe?.stop()
  dialog.classList.remove('globe')
@@ -157,6 +160,12 @@ function open(title,source){
    dialog.append(book.controls)
    dialog.showModal()
    book.start(source)
+   return
+ }
+ if(title==='Aquarium'){
+   dialog.dataset.object='aquarium'
+   tank.show(article)
+   dialog.showModal()
    return
  }
  if(dialog.dataset.object)solid=buildSolid(shell,dialog.dataset.object,p.name)
@@ -205,14 +214,16 @@ dialog.onclick=e=>{
  if(e.target===dialog)dialog.close()
 }
 document.querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>open(el.dataset.open))
-const {switchRoom,setPlaying}=setup($('#stage'),open,displayRoom)
+const {switchRoom,setPlaying,tank}=setup($('#stage'),open,displayRoom)
 const player=createPlayer(setPlaying)
 function change(dir){
  switchRoom(dir)
 }
-function displayRoom(lounge){
- $('#room').textContent=lounge?'The Lounge':'The Study'
- $('#dots').innerHTML=lounge?'<span>●</span> ●':'● <span>●</span>'
+function displayRoom(index){
+ const names=['The Study','The Lounge','The Aquarium']
+ $('#room').textContent=names[index]
+ $('#dots').innerHTML=names.map((_,i)=>i===index?'●':'<span>●</span>').join(' ')
 }
+displayRoom(0)
 document.querySelectorAll('.switch button').forEach((el,i)=>el.onclick=()=>change(i?1:-1))
 window.onkeydown=e=>{if(!dialog.open&&['ArrowLeft','ArrowRight'].includes(e.key))change(e.key==='ArrowLeft'?-1:1)}

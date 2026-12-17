@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
 try{
 const page=await b.newPage()
+// Keep moving sunlight out of the pixel comparisons. check-sky.mjs varies the time.
+await page.clock.setFixedTime(new Date('2026-12-24T06:30:00Z'))
 page.setDefaultTimeout(12000)
 const errors=[]
 page.on('pageerror',e=>{errors.push(e);console.error(e)})
@@ -39,20 +41,22 @@ async function near(pos,description,name){
 }
 async function lamp(pos,name){
  const [x,y]=point(pos)
+ const shade=()=>page.screenshot({clip:{x:Math.round(x)-6,y:Math.round(y)-6,width:12,height:12}})
+ const lit=await shade()
  await page.mouse.move(x,y)
  assert.equal(await page.innerText('#guide'),'Turn the lamp off')
  await page.mouse.click(x,y)
  await page.waitForTimeout(850)
  assert.equal(await page.innerText('#guide'),'Turn the lamp on')
  assert.equal(await page.locator('dialog[open]').count(),0)
- await shot(name+'-night')
- assert.ok(!(await wood()).equals(baseline),'The room remained bright')
+ await shot(name+'-lamp-off')
+ assert.ok(!(await shade()).equals(lit),'The lamp remained bright')
  await page.mouse.click(x,y)
  await page.waitForTimeout(800)
  assert.equal(await page.innerText('#guide'),'Turn the lamp off')
  await page.mouse.move(r.x+5,r.y+r.height*.5)
  await page.waitForTimeout(350)
- assert.ok((await wood()).equals(baseline),'Lighting was not restored')
+ assert.ok((await shade()).equals(lit),'Lamp was not restored')
  console.log(width,name,'lamp')
 }
 async function object(pos,title,name){
@@ -115,16 +119,30 @@ async function verifyBook(){
  await next.click()
  await project(1)
 }
+async function yellowBook(){
+ const sample=async pos=>{
+   const [x,y]=point(pos)
+   const size=Math.round(unit*.24)
+   return page.screenshot({clip:{x:Math.round(x-size/2),y:Math.round(y-size/2),width:size,height:size}})
+ }
+ const frame=[.96,4.34,-2.45],book=[-.83,3.24,-2.33]
+ const before=await sample(frame),rest=await sample(book)
+ await page.mouse.move(...point([-.83,3.54,-2.33]))
+ await page.waitForTimeout(650)
+ assert.equal(await page.innerText('#guide'),'View project 5')
+ assert.ok((await sample(frame)).equals(before),'Frame moved with the yellow book')
+ assert.ok(!(await sample(book)).equals(rest),'Yellow book did not lift')
+}
 async function shelves(){
+ await yellowBook()
  // Moving directly between narrow spines must also work while the last one settles.
- for(let i=0;i<10;i++){
-   await page.mouse.move(...point([-2.22+.142*i,3.48,-2.39]))
+ for(let i=0;i<5;i++){
+   await page.mouse.move(...point([-1.99+.29*i,3.54,-2.33]))
    assert.equal(await page.innerText('#guide'),'View project '+(i+1))
  }
  // Compare the upper face of each group with its resting position.
  const items=[
-   ['upper',[-1.51,3.48,-2.39],[-1.51,3.73,-2.39]],
-   ['stack',[-.46,3.39,-2.38],[-.47,3.52,-2.37]],
+   ['upper',[-1.41,3.54,-2.33],[-1.41,3.97,-2.34]],
    ['clock',[.48,3.52,-2.45],[.48,3.73,-2.46]],
    ['left',[-1.91,2.56,-2.39],[-1.9,2.73,-2.39]],
    ['right',[.15,2.56,-2.39],[.15,2.75,-2.39]]
@@ -142,11 +160,11 @@ async function shelves(){
    await page.mouse.move(...point(pos))
    // Allow the previous model to settle fully before comparing exact pixels.
    await page.waitForTimeout(15200)
-   assert.equal(await page.innerText('#guide'),name==='clock'?'View time':name==='upper'?'View project 6':'View projects',name)
+   assert.equal(await page.innerText('#guide'),name==='clock'?'View time':name==='upper'?'View project 3':'View projects',name)
    await shot('shelf-'+name)
    const i=items.findIndex(item=>item[0]===name)
    assert.ok(!(await region(sample)).equals(originals[i]),name+' did not lift')
-   const other=i===2?0:2
+   const other=i===1?0:1
    assert.ok((await region(items[other][2])).equals(originals[other]),'Other item moved with '+name)
    console.log(width,name,'lifted independently')
  }
@@ -189,9 +207,9 @@ await lamp([2,2.23,-2.2],'study')
 await object([0,1.79,-2.143],'Notifications','laptop')
 await posters()
 await shelves()
-await object([-2.22,3.48,-2.39],'Projects','shelves')
+await object([-1.99,3.54,-2.33],'Projects','shelves')
 await object([1.22,1.35,-1.77],'Desk notes','papers')
-// Leave the study dark and check its switch again after returning from the lounge.
+// Leave the study lamp off and check its switch again after returning from the lounge.
 await page.mouse.click(...point([2,2.23,-2.2]))
 await page.waitForTimeout(650)
 await page.click('[aria-label="Next room"]')
@@ -272,6 +290,9 @@ async function drag(x,y){
 await drag(0,.12)
 await page.waitForTimeout(650)
 assert.equal(await page.innerText('#room'),'The Lounge')
+await drag(.42,0)
+await page.waitForFunction(()=>document.querySelector('#room').textContent==='The Aquarium')
+await page.waitForSelector('canvas:not([aria-busy])')
 await drag(.42,0)
 await page.waitForFunction(()=>document.querySelector('#room').textContent==='The Study')
 await page.waitForSelector('canvas:not([aria-busy])')

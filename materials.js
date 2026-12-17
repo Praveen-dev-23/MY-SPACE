@@ -1,5 +1,9 @@
 import * as T from 'three'
 
+export const timber={walnut:0x503127,oak:0x88583c,rosewood:0x59372d}
+export const floorboards=[0xa17653,0x855e45,0xb28a65,0x946c51,0x79503b,0x9c785c]
+export const leather={seat:0x70402f,back:0x623327,wine:0x713633,cushion:0x83413b}
+
 // A repeatable grain field keeps the two rooms consistent across reloads.
 export function makeMaterials(texture){
  let seed=511
@@ -29,16 +33,16 @@ export function makeMaterials(texture){
    const bend=9*Math.sin(x*.013+y*.02)+14*field(x/180,y/86)
    const v=y+bend+17*Math.exp(-k*k/480)
    const ring=Math.sin(.29*v+field(x/130,v/15)*3)
-   return 228+24*field(x/170,v/48)+39*field(x/74,v/3)+28*field(x/31,v)+9*ring-22*Math.pow(Math.max(0,ring),8)-56*Math.exp(-k*k/74)+10*rand()
+   return 209+34*field(x/170,v/48)+54*field(x/74,v/3)+36*field(x/31,v)+14*ring-29*Math.pow(Math.max(0,ring),8)-56*Math.exp(-k*k/74)+10*rand()
  })
  const cloth=surface((x,y)=>223+62*field(x/4,y/4)+32*field(x/21,y/21)+
    18*Math.sin(x*1.57)*Math.cos(y*1.57)+42*(rand()-.5))
  const plaster=surface((x,y)=>241+13*field(x/56,y/56)+21*field(x/4,y/4)+22*(rand()-.5))
  const pleats=surface((x,y)=>207+40*Math.cos(x*Math.PI/8)+12*rand())
- const timber=new Set([0x995533,0xd59358,0x63351f,0xd69a64,0xdfaa73,0xdaa06a,0xe1af7b])
- const fabric=new Set([0x933a2d,0xbc5134,0xb84b22,0xc45a2d,0xce6532,0xb74b22])
- const plastered=new Set([0xefd9b1,0x879477,0x294747])
- const metal=new Set([0xb87a32,0xc88636,0xe6b662,0xc4c4bf,0xb6aaa1,0xd9a558])
+ const woods=new Set([...Object.values(timber),...floorboards])
+ const hide=surface((x,y)=>227+22*field(x/5,y/5)+21*field(x/64,y/64)+19*(rand()-.5))
+ const plastered=new Set([0xe8ddcc,0x828c7e,0x344c4b,0x9aab9a,0xc9af94])
+ const metal=new Set([0xb87a32,0xc88636,0xe6b662,0xc4c4bf,0xb6aaa1,0xd9a558,0xc98542])
  function finish(m,map,scale,relief){
    const mat=m.material
    mat.map=map
@@ -49,15 +53,20 @@ export function makeMaterials(texture){
  }
  function decorate(m,color){
    if(plastered.has(color))finish(m,plaster,1.12,.012)
-   if(fabric.has(color))finish(m,cloth,1.28,.012)
+   if(color===0x54675c)finish(m,cloth,1.18,.006)
+   if(Object.values(leather).includes(color)){
+     finish(m,hide,1.22,.009)
+     m.material.roughness=.36
+   }
    if(metal.has(color)){
-     m.material.metalness=.32
-     m.material.roughness=.31
+     m.material.metalness=.68
+     m.material.roughness=.25
      m.material.color.multiplyScalar(1.17)
    }
-   if(!timber.has(color))return
-   finish(m,grain,1.28,.012)
-   m.material.roughness=.54
+   if(!woods.has(color))return
+   finish(m,grain,1.27,.007)
+   m.material.roughness=floorboards.includes(color) ? .32 : .42
+   m.material.userData.floor=floorboards.includes(color)
    // Run the grain along the longest axis of each board.
    const {position:p,normal:n,uv}=m.geometry.attributes
    m.geometry.computeBoundingBox()
@@ -68,7 +77,7 @@ export function makeMaterials(texture){
      const face=Math.abs(n.getY(i))>.65?1:Math.abs(n.getX(i))>.65?0:2
      const u=axis===face?(face===0?2:0):axis
      const v=3-u-face
-     uv.setXY(i,p.getComponent(i,u)/6.5+.5,p.getComponent(i,v)/2.8+offset)
+     uv.setXY(i,p.getComponent(i,u)/4.5+offset,p.getComponent(i,v)/1.7+offset)
    }
  }
  return {decorate,cloth,pleats,finish}

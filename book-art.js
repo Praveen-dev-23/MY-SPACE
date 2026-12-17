@@ -2,13 +2,14 @@ import '@fontsource/cormorant-garamond/latin-600-italic.css'
 import '@fontsource/cormorant-garamond/latin-600.css'
 
 // Edit the text, palette, fonts and motion here. Font sizes use canvas units.
+// Upper shelf, left to right. The same colors are used on the smaller stacks.
+export const bookColors = [0x91aa86, 0xd28769, 0xedd6a6, 0x799e9d, 0xe3b363]
 export const coverTitle = 'Project 1'
 export const bookStyle = {
-  binding: '#833c28', clothLight: '#ac4732', clothDark: '#51160f',
-  paper: '#fffaf0', edges: '#eed8b4', text: '#352d24', foil: '#ffd992',
+  binding: '#d28769',
+  paper: '#fffaf0', edges: '#eed8b4', text: '#352d24',
   openMs: 2650, turnMs: 1450,
   fonts: {
-    cover: 'italic 600 188px "Cormorant Garamond", Georgia, serif',
     heading: 'italic 600 164px "Cormorant Garamond", Georgia, serif',
     title: '600 130px "Cormorant Garamond", Georgia, serif',
     description: '66px Georgia, serif',
@@ -178,63 +179,4 @@ export function paintPage(c, index, left) {
   c.translate(480, 552)
   c.fillStyle = text
   paragraph(c, project.description, fonts.description, 744, 424)
-}
-
-// The front cover is 1000 × 1320. The spine occupies the first 76 units.
-export function paintCover(c, title, style) {
-  const { clothLight, binding, clothDark, foil, fonts } = style
-  const cloth = c.createLinearGradient(80, 0, 825, 1320)
-  cloth.addColorStop(0, clothLight)
-  cloth.addColorStop(.5, binding)
-  cloth.addColorStop(1, clothDark)
-  c.fillStyle = cloth
-  c.fillRect(0, 0, 1000, 1320)
-  const hinge = c.createLinearGradient(0, 0, 104, 0)
-  for (const [x, color] of [[0,'#31090166'],[.22,'#fff0bc33'],[.62,'#30080018'],[.75,'#490d0477'],[.86,'#fff2c944'],[1,'#fff0']]) {
-    hinge.addColorStop(x, color)
-  }
-  c.fillStyle = hinge
-  c.fillRect(0, 0, 104, 1320)
-  c.translate(538, 660)
-  c.fillStyle = c.strokeStyle = foil
-  c.lineWidth = 4
-  c.beginPath()
-  c.roundRect(-389, -586, 778, 1172, 84)
-  c.stroke()
-  c.lineWidth = 2
-  c.beginPath()
-  c.roundRect(-375, -572, 750, 1144, 72)
-  c.stroke()
-  for (const x of [-1, 1]) for (const y of [-1, 1]) {
-    star(c, 320 * x, 517 * y, 29)
-    star(c, 282 * x, 485 * y, 10)
-  }
-  c.shadowColor = '#33070288'
-  c.shadowBlur = 6
-  c.shadowOffsetY = 4
-  c.textAlign = 'center'
-  c.font = fonts.cover
-  c.fillText(title, 0, 54, 670)
-  rule(c, 0, 163, 236)
-  c.translate(0, -271)
-  c.fill(new Path2D('M32 -101 A106 106 0 1 0 105 12 A90 90 0 1 1 32 -101'))
-  for (const [x, y, size] of [[63,-53,50],[-161,-77,34],[176,32,30],[-105,104,17],[132,-110,18],[2,-157,14],[233,-29,12],[-206,27,12]]) {
-    star(c, x, y, size)
-  }
-  c.shadowColor = 'transparent'
-  c.translate(0, 271)
-  c.beginPath()
-  c.roundRect(-374, -570, 748, 1140, 72)
-  c.clip()
-  for (const [fill, path] of [
-    [foil + '88','M-380 390 Q-285 306 -142 371 T112 379 Q267 272 380 310'],
-    [clothLight,'M-380 363 Q-305 329 -165 413 T98 411 Q195 368 380 442'],
-    [binding,'M-380 485 Q-233 408 -68 465 T200 469 Q270 408 380 409'],
-    [clothDark,'M-380 510 Q-291 462 -102 519 T220 513 Q329 482 380 490']
-  ]) {
-    c.fillStyle = fill
-    const ridge = new Path2D(path)
-    c.fill(new Path2D(path + ' L380 590 H-380 Z'))
-    c.stroke(ridge)
-  }
 }

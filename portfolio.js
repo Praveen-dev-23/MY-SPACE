@@ -1,3 +1,6 @@
+// Optional fixed sky location as [latitude, longitude]. Leave null for local time and sky.
+export const skyLocation = null
+
 export const profile = {
   name: 'Praveen',
   role: 'Software Developer',

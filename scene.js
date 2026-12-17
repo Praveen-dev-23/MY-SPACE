@@ -1,10 +1,15 @@
+import {carpet,roundCarpet} from './textiles.js'
+import {bookColors} from './book-art.js'
 import {createCushions,isCushion} from './cushion.js'
 import {createGlobeModel,globeSpeed} from './globe.js'
-import {keyboard} from './details.js'
-import {makeMaterials} from './materials.js'
+import {keyboard,tuft,plant} from './details.js'
+import {contactLight,studio,windowMask,pictureLights} from './room-light.js'
+import {makeMaterials,timber,floorboards,leather} from './materials.js'
 import {walls} from './walls.js'
+import {aquarium} from './aquarium.js'
 import {lounge} from './lounge.js'
-import {posters, posterUrl} from './portfolio.js'
+import {skyAt,paintSky,grantedLocation} from './sky.js'
+import {posters, posterUrl, skyLocation} from './portfolio.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 export function setup(stage,open,displayRoom){
@@ -12,9 +17,11 @@ const renderer=new T.WebGLRenderer({alpha:true,antialias:true})
 stage.append(renderer.domElement)
 renderer.shadowMap.enabled=true
 renderer.shadowMap.type=T.PCFShadowMap
+const environment=studio(renderer)
 renderer.autoClear=false
 const camera=new T.OrthographicCamera(-5,5,5,-5,7,39)
-const wood=0x995533, oak=0xd59358, dark=0x38291e, green=0x52674b, ivory=0xffedcd, rust=0xc45a2d
+const {walnut:wood,oak}=timber
+const dark=0x2e211d, green=0x52674b, ivory=0xffedcd, rust=leather.seat
 const palette=[green,rust,ivory,0xd59635,0x40585b,0x833c28]
 function texture(paint,size=1024){
  const c=document.createElement('canvas');c.width=c.height=size
@@ -24,28 +31,25 @@ function texture(paint,size=1024){
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());return t
 }
 const {decorate,cloth,pleats,finish}=makeMaterials(texture)
-const shade=texture(c=>{const g=c.createRadialGradient(256,256,0,256,256,256);g.addColorStop(0,'#411c0f99');g.addColorStop(1,'#411c0f00');c.fillStyle=g;c.fillRect(0,0,512,512)})
-const landscape=nighttime=>texture(c=>{
- const sky=c.createLinearGradient(0,0,0,380);sky.addColorStop(0,nighttime?'#0c1e35':'#f6ba80');sky.addColorStop(1,nighttime?'#7590a1':'#fff2b4');c.fillStyle=sky;c.fillRect(0,0,512,512)
- c.fillStyle='#fff8d6'
- if(nighttime){
-   for(let i=1;i<=84;i++){
-     c.beginPath();c.arc(i*139%512,i*i*47%224,.6+i%3*.55,0,7);c.fill()
-   }
+const shade=texture(c=>{const g=c.createRadialGradient(256,256,0,256,256,256);g.addColorStop(0,'#1c0d08b8');g.addColorStop(1,'#1c0d0800');c.fillStyle=g;c.fillRect(0,0,512,512)})
+// Two penumbra widths around the square plinth, in ground coordinates.
+const footprint=texture(c=>{
+ c.fillStyle='#130c09'
+ for(const blur of [32,7]){
+   c.filter='blur('+blur+'px)'
+   c.fillRect(54,54,404,404)
  }
- c.beginPath()
- if(nighttime)c.arc(264,88,35,0,7)
- else c.arc(318,161,63,0,7)
- c.fill()
- const layers=nighttime?['#506578','#405566','#253745','#1a2f35','#132627']:['#dfa069','#b76b45','#805338','#425849','#263f34']
- layers.forEach((color,j)=>{
- c.fillStyle=color;c.beginPath();for(let x=0;x<=512;x++){
- let y=224+j*49+42*Math.sin(x*.011+j*2)+12*Math.sin(x*.033+j)
- c.lineTo(x,y)
- if(j>=3&&x%13===0){let h=20+35*Math.sin(x*33)+j*6;c.lineTo(x+6,y-h);c.lineTo(x+13,y+5)}
- }c.lineTo(512,512);c.lineTo(0,512);c.fill()})
-},2048)
-const art=landscape(false),moonrise=landscape(true)
+},512)
+const haze=texture(c=>{
+ const g=c.createRadialGradient(256,256,0,256,256,256)
+ g.addColorStop(0,'#fff3c6')
+ g.addColorStop(.37,'#ffcc7988')
+ g.addColorStop(1,'#ffae4700')
+ c.fillStyle=g
+ c.fillRect(0,0,512,512)
+},256)
+let coordinates=skyLocation??undefined
+let sky=skyAt(new Date(),coordinates)
 const poster=texture(c=>{
  c.fillStyle='#efc988';c.fillRect(0,0,512,512)
  c.fillStyle='#c84e26';c.beginPath();c.arc(254,188,133,0,7);c.fill()
@@ -85,38 +89,18 @@ const editor=texture(c=>{
  }
  }
 })
-const rug=texture(c=>{
- c.fillStyle='#e5b977';c.fillRect(0,0,512,512)
- for(let i of [10,17,41,48,72]){c.strokeStyle='#9e4627';c.lineWidth=i===41?28:4;c.strokeRect(i,i,512-i*2,512-i*2)}
- for(let side=0;side<4;side++){
-   c.save();c.translate(256,256);c.rotate(side*Math.PI/2);c.translate(-256,-256)
-   for(let x=40;x<=472;x+=18){
-     c.save();c.translate(x,41);c.rotate(Math.PI/4)
-     c.fillStyle='#f3cf8c';c.fillRect(-5,-5,10,10);c.fillStyle='#663621';c.fillRect(-2,-2,4,4);c.restore()
-   }
-   c.restore()
- }
- for(let x=96;x<448;x+=64)for(let y=96;y<448;y+=64){
- c.save();c.translate(x,y);c.rotate(Math.PI/4);c.fillStyle=(x+y)%128?'#984725':'#faf0cf';c.fillRect(-15,-15,30,30);c.fillStyle='#77402c';c.fillRect(-6,-6,12,12);c.restore()}
-},2048)
-// Draw all concentric bands on one surface to avoid depth fighting.
-const mat=texture(c=>{
- for(const [r,color] of [[256,'#163e42'],[245,'#d9a558'],[240,'#285659'],[214,'#ffe4b4'],[210,'#245051'],[197,'#356563']]){
- c.fillStyle=color;c.beginPath();c.arc(256,256,r,0,Math.PI*2);c.fill()
- }
-},2048)
+const rug=texture(carpet,2048)
+const mat=texture(roundCarpet,2048)
 // The object is both the interaction key and the selection passed to the reader.
-const upperBooks=Array.from({length:10},(_,projectIndex)=>({
- projectIndex,color:palette[projectIndex%palette.length]
-}))
-const shelfItems=new Set([...upperBooks,'Stacked books','Clock','Lower left books','Lower right books'])
-for(const carpet of [rug,mat]){
- const c=carpet.image.getContext('2d')
+const upperBooks=bookColors.map((color,projectIndex)=>({projectIndex,color}))
+const shelfItems=new Set([...upperBooks,'Clock','Lower left books','Lower right books'])
+for(const textile of [rug,mat]){
+ const c=textile.image.getContext('2d')
  c.globalCompositeOperation='multiply'
  c.globalAlpha=.68
  c.drawImage(cloth.image,0,0,512,512)
 }
-let room=0,fade,level=1
+let room=0,fade,lampLevel=1
 const drawers=['bottom','middle','top'].map(place=>({place,position:0,open:false,slide:null}))
 const curtainDuration=700
 // Ease over the first and last fifth, with steady travel in between.
@@ -126,24 +110,39 @@ function curtainProgress(t){
  if(t>1-ramp)return 1-(1-t)**2/(2*ramp*(1-ramp))
  return (t-ramp/2)/(1-ramp)
 }
-let curtainsClosed=true,curtainPosition=1,curtainMotion,setCurtains
-const lampOn=[true,true]
+let curtainsClosed=false,curtainPosition=0,curtainMotion,setCurtains
+const lampOn=[true,true,true]
 function createRoom(room){
 const scene=new T.Scene()
-const ambient=new T.HemisphereLight(0xfff4df,0xffd4ba,1.65)
+scene.environment=environment
+const ambient=new T.HemisphereLight(0xfff8f0,0xc5a898,1.65)
 scene.add(ambient)
-const sun=new T.DirectionalLight(0xffebc4,2.15)
-sun.position.set(3,8,4);sun.castShadow=true
+const sun=new T.DirectionalLight(0xfff6ec,2.15)
+sun.castShadow=true
+windowMask(scene,room)
 Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6})
 sun.shadow.autoUpdate=false
 const shadowSize=Math.min(4096,renderer.capabilities.maxTextureSize)
 sun.shadow.mapSize.set(shadowSize,shadowSize)
 sun.shadow.normalBias=.016
-sun.shadow.radius=3*shadowSize/2048
+sun.shadow.radius=4*shadowSize/2048
 scene.add(sun)
+// A broad overhead source keeps contact shadows when the drapes close.
+const key=new T.SpotLight(0xffd19d,40,15,.72,.85,2)
+key.position.set(1.8,6.8,2.7)
+key.castShadow=true
+key.shadow.mapSize.set(1536,1536)
+key.shadow.radius=6
+key.shadow.normalBias=.012
+key.shadow.autoUpdate=false
+scene.add(key)
+function updateShadows(){
+ sun.shadow.needsUpdate=true
+ key.shadow.needsUpdate=true
+}
 const root=new T.Group(),models=new Map(),hits=[]
 scene.add(root)
-let action,fixture,moon,updateClock,earth
+let action,fixture,updateClock,earth,tank
 // Keep mesh coordinates in room space and move the assembled object about its center.
 function interactive(label){
  action=label
@@ -186,16 +185,62 @@ function piping(x,y,z,width,depth,radius,color){
  cord.castShadow=false
 }
 function books(x,y,z,n,scale=1,selections){
+ const top=Boolean(selections)
+ const pitch=top ? .29 : .142
+ const width=pitch-(top ? .014 : .007)
+ const depth=top ? .48 : .36
+ const board=top ? .026 : .016
+ const spine=top ? .085 : .052
  for(let i=0;i<n;i++){
- if(selections)interactive(selections[i])
- let h=scale*(.46+.18*Math.abs(Math.sin(i*5)));box(x+i*.142,y+h/2,z,.135,h,.36,selections?.[i].color??palette[i%palette.length],.016)
- box(x+i*.142,y+h+.002,z-.018,.096,.008,.29,0xecd3a6)
- for(let a of [.07,h-.09])box(x+i*.142,y+a,z+.18,.11,.018,.01,ivory)
+   if(top)interactive(selections[i])
+   const color=selections?.[i].color??bookColors[i%bookColors.length]
+   const h=top?[.74,.81,.69,.79,.73][i]:scale*(.46+.18*Math.abs(Math.sin(i*5)))
+   const cx=x+i*pitch
+   // A rounded binding wraps around two boards and an inset block of paper.
+   box(cx,y+h/2,z-spine/2,width-2*board,h-.037,depth-spine-.025,0xffebc9,.012)
+   for(const side of [-1,1]){
+     box(cx+side*(width-board)/2,y+h/2,z-spine/4,board,h,depth-spine/2,color,board*.48)
+   }
+   box(cx,y+h/2,z+(depth-spine)/2,width,h,spine,color,spine*.49)
+   if(top)action=null // Keep the frame out of the last book’s hover group.
  }
 }
-const daylight=new T.Color(0xffebc4),moonlight=new T.Color(0xb7d2f6)
-const warmSky=new T.Color(0xfff4df),coolSky=new T.Color(0xa9c1da)
-const windowLight=new T.PointLight(0xafcef5,0,5)
+const view=texture(()=>{},1024)
+const daylight=new T.Color(),moonlight=new T.Color(0x93bcff)
+const beamSlope={value:new T.Vector2()}
+const warmSky=new T.Color(0xc1d0e2),coolSky=new T.Color(0xa9c1da)
+const glass={value:0}
+const sunlight=new T.Color(0xffc88a)
+const bounce=new T.PointLight(room?0xff9756:0x82ded0,0,2.8)
+if(room)bounce.position.set(-1.84,1.89,-.14)
+else bounce.position.set(-.05,1.89,-1.74)
+root.add(bounce)
+// Keep the veil parallel to the glazing so it never cuts through a mullion.
+const glint=new T.Mesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({
+ map:haze,transparent:true,blending:T.AdditiveBlending,depthWrite:false
+}))
+glint.raycast=()=>{}
+if(room===2){
+ glint.position.set(.45,2.66,-2.62)
+ glint.scale.set(2.12,2.15,1)
+}else if(room){
+ glint.position.set(.75,3.07,-2.67)
+ glint.scale.set(2.5,1.87,1)
+}else{
+ glint.position.set(-2.49,2.66,.16)
+ glint.rotation.y=Math.PI/2
+ glint.scale.set(3.42,2.96,1)
+}
+root.add(glint)
+const windowLight=new T.PointLight(0xffd38c,0,6.5)
+function lightThroughGlass(){
+ const gap=room?1:1-curtainPosition
+ const {day,moonlight:moonPower}=sky
+ glass.value=gap*(.025+.16*moonPower+.95*day)
+ glint.material.opacity=gap*(.025+.12*moonPower+.31*day)
+ windowLight.color.copy(daylight)
+ windowLight.intensity=(1.2+moonPower*3.8+day*11)*gap
+}
 function lamp(x,y,z,h){
  interactive('Lamp')
  const brass=0xc88636,walnut=0x532e20
@@ -246,7 +291,14 @@ function lamp(x,y,z,h){
  diffuser.castShadow=false
  cyl(x,center+.215,z,.04,.045,brass)
  ball(x,center+.248,z,.036,.038,.036,brass)
- const light=new T.PointLight(0xffb566,4,3.5)
+ const glow=new T.Sprite(new T.SpriteMaterial({
+   map:haze,blending:T.AdditiveBlending,depthWrite:false
+ }))
+ glow.position.set(x,center,z)
+ glow.scale.setScalar(1.92)
+ glow.raycast=()=>{}
+ root.add(glow)
+ const light=new T.PointLight(0xffab51,4,4)
  light.position.set(x,center-.27,z)
  models.get(action).parts.add(light)
  const top=center-.22,length=room ? .75 : .36
@@ -265,43 +317,84 @@ function lamp(x,y,z,h){
    collar.position.y=bead.position.y+.056
    band.position.y=bead.position.y-.024
  }
- fixture={light,cap,diffuser,bead,extend,length,travel:room ? .24 : .135}
+ fixture={light,glow,cap,diffuser,bead,extend,length,travel:room ? .24 : .135}
  action=null
 }
-function illuminate(value){
- ambient.intensity=.55+1.1*value
- ambient.color.lerpColors(coolSky,warmSky,value)
- sun.intensity=.43+1.72*value
- sun.color.lerpColors(moonlight,daylight,value)
- fixture.light.intensity=4*value
- fixture.cap.material.emissiveIntensity=.68*value
- fixture.diffuser.material.emissiveIntensity=.62*value
- windowLight.intensity=(1-value)*2.5*(room?1:1-.85*curtainPosition)
- if(moon)moon.material.opacity=1-value
- // Unlit printed textures need to dim too. The windows and computer emit their own light.
- for(const m of printed)m.color.setScalar(.16+.84*value)
+function updateSky(){
+ const {day,high,sun:solar,moon,moonlight:moonPower}=sky
+ paintSky(view.image.getContext('2d'),sky,room)
+ view.needsUpdate=true
+ scene.environmentIntensity=.14+.2*day
+ if(room===2){
+   const ctx=view.image.getContext('2d')
+   ctx.save()
+   ctx.filter='blur(3px)'
+   ctx.drawImage(view.image,0,0,512,512)
+   ctx.restore()
+   scene.environmentIntensity+=.085
+ }
+ ambient.intensity=.31+.12*day+.06*moonPower
+ ambient.color.lerpColors(coolSky,warmSky,day)
+ key.intensity=11+53*day+6*moonPower
+ key.color.lerpColors(moonlight,sunlight,day).lerp(warmSky,high*.8)
+ daylight.copy(moonlight).lerp(new T.Color(0xffad53),day).lerp(new T.Color(0xfff4db),high)
+ if(room===2)daylight.lerp(sunlight,day*.43)
+ sun.color.copy(daylight)
+ sun.intensity=solar.visible*(7.5+high)+moonPower*1.85
+ // Project the arc into the miniature so the beam travels through the
+ // window and the frame shadows cross the floor as the hours pass.
+ const source=solar.visible?solar:moon
+ const rise=.21+.85*Math.max(0,source.up)
+ const side=.52*source.east
+ if(room)sun.position.set(-8*side,8*rise,-8)
+ else sun.position.set(-8,8*rise,8*side)
+ beamSlope.value.set(rise,room?-side:side)
+ sun.shadow.needsUpdate=true
+ lightThroughGlass()
 }
-const printed=[]
- if(room)windowLight.position.set(0,2.85,-2.28)
- else windowLight.position.set(-2.3,2.35,.1)
+function setLamp(value){
+ fixture.light.intensity=(room?8:4)*value
+ fixture.glow.material.opacity=.65*value
+ fixture.cap.material.emissiveIntensity=1.1*value
+ fixture.diffuser.material.emissiveIntensity=.62*value
+}
+ if(room===2)windowLight.position.set(.45,2.66,-2.31)
+ else if(room)windowLight.position.set(0,2.85,-2.28)
+ else windowLight.position.set(-1.84,2.53,.12)
  root.add(windowLight)
- shadow(0,0,11,10,-.48);shadow(.4,.4,8,8,-.455)
+ shadow(0,0,11,10,-.48)
+ const contact=flat(0,-.41,0,8,8,footprint)
+ contact.raycast=()=>{}
+ contact.material.transparent=true
+ contact.material.depthWrite=false
+ contact.material.opacity=.88
  // A solid plinth under every board. Keep the contact shadows below its underside.
- const base=box(0,-.218,0,6.32,.384,6.32,wood,.046)
+ const base=box(0,-.17,0,6.32,.29,6.32,wood,.026)
+ box(0,-.326,0,6.29,.033,6.29,0xb87a32,.009)
+ box(0,-.371,0,6.33,.066,6.33,dark,.018)
  base.receiveShadow=false
- for(let i=0;i<18;i++)box(0,-.028,-2.975+i*.35,6.25,.056,.347,[0xd69a64,0xdfaa73,0xdaa06a,0xe1af7b][i%4],.009)
+ // Stagger the end joints and the grain across courses.
+ for(let row=0;row<25;row++){
+   const start=-3.15+.57+(row*1.37)%1.76
+   let left=-3.15
+   for(const right of [start,start+2.73,3.15]){
+     const tone=floorboards[Math.floor(row*7.3+right*3.14+11)%floorboards.length]
+     box((left+right)/2,-.028,-3.024+row*.252,right-left-.005,.056,.248,tone,.005).castShadow=false
+     left=right
+   }
+ }
  walls(box,room,wood,oak)
- if(room){
- lounge({box,cyl,mesh,piping,texture,cloth,finish,mat,interactive,end:()=>action=null,shadow,lamp,T})
+ if(room===2){
+   tank=aquarium({box,cyl,mesh,texture,skyline:view,cloth,shadow,interactive,root,wood})
+   action=null
+   lamp(2.25,0,-2.07,2.68)
+ }else if(room){
+ lounge({box,cyl,mesh,piping,texture,skyline:view,cloth,finish,mat,interactive,end:()=>action=null,shadow,lamp,T})
  }else{
- for(let i=0;i<23;i++)box(-2.75+i*.25,2.225,-2.899,.024,3.76,.023,0x77886a)
+ for(let i=0;i<23;i++)box(-2.75+i*.25,2.225,-2.899,.024,3.76,.023,0x788274)
  for(let i=0;i<12;i++)box(-2.89,.705,-2.7+i*.49,.06,.72,.045,wood)
  box(-2.88,1.08,0,.12,.09,5.9,wood)
- mesh(new T.PlaneGeometry(3.1,2.58),art,-2.895,2.48,.1).rotation.y=Math.PI/2
- moon=mesh(new T.PlaneGeometry(3.1,2.58),moonrise,-2.883,2.48,.1)
- moon.rotation.y=Math.PI/2
- moon.material.transparent=true
- moon.material.depthWrite=false
+ mesh(new T.PlaneGeometry(3.1,2.58),view,-2.895,2.48,.1).rotation.y=Math.PI/2
  for(let z of [-1.45,-.42,.62,1.65])box(-2.81,2.48,z,.14,2.7,.09,wood)
  for(let y of [1.18,2.91,3.78])box(-2.8,y,.1,.17,.1,3.25,wood)
  box(-2.57,1.14,.1,.78,.13,3.56,oak,.025)
@@ -322,7 +415,7 @@ const printed=[]
      vertices.setY(i,vertices.getY(i)+.014*fall*wave)
    }
    fabric.computeVertexNormals()
-   const panel=mesh(fabric,0xce6532,-2.625,2.55,.1)
+   const panel=mesh(fabric,0x54675c,-2.625,2.55,.1)
    panel.rotation.y=Math.PI/2
    panel.material.side=T.DoubleSide
    const rings=Array.from({length:7},()=>mesh(new T.TorusGeometry(.067,.012,8,24),0xc88636,-2.65,3.91,.1))
@@ -338,9 +431,10 @@ const printed=[]
      panel.scale.x=span
      rings.forEach((ring,i)=>ring.position.z=edge-side*span*(i+.1)/6.2)
    }
-   sun.shadow.needsUpdate=true
-   windowLight.intensity=(1-level)*2.5*(1-.85*position)
+   updateShadows()
+   lightThroughGlass()
  }
+ plant(mesh,-2.36,1.21,-.88,.91)
  booksStack(-2.30,1.21,1.12)
  cyl(-2.65,3.91,.1,.044,4.43,dark).rotation.x=Math.PI/2
  flat(.19,.009,.45,4.5,3.8,rug)
@@ -355,7 +449,9 @@ const printed=[]
    const y=.29+i*.42
    interactive(drawer)
    box(-1.63,y,2.18,.07,.385,1.21,oak,.035)
-   cyl(-1.56,y,2.18,.061,.09,dark).rotation.z=Math.PI/2
+   cyl(-1.59,y,2.18,.081,.018,0xb87a32).rotation.z=Math.PI/2
+   cyl(-1.55,y,2.18,.031,.072,dark).rotation.z=Math.PI/2
+   ball(-1.506,y,2.18,.04,.06,.06,0xd9a558)
    box(-2.12,y-.146,2.18,.91,.044,1.15,wood,.007)
    for(const z of [1.625,2.735])box(-2.12,y,z,.91,.29,.04,oak,.008)
    box(-2.555,y,2.18,.04,.29,1.08,oak,.008)
@@ -378,13 +474,27 @@ const printed=[]
  action=null
  // The boards stay fixed. Only the upright books on the upper board lift individually.
  const upper=3.2,lower=2.3
- for(const y of [upper,lower])box(-.74,y-.06,-2.62,3.48,.115,.58,wood,.02)
- books(-2.22,upper,-2.57,upperBooks.length,1,upperBooks)
- interactive('Stacked books')
- for(let i=0;i<3;i++)box(-.45,upper+.06+i*.12,-2.57,.62,.11,.39,palette[i+1],.022)
+ for(const y of [upper,lower]){
+   box(-.74,y-.06,-2.62,3.48,.115,.58,wood,.02)
+   box(-.74,y-.126,-2.64,3.43,.036,.52,oak,.012)
+   for(const x of [-2.32,.84]){
+     box(x,y-.28,-2.85,.08,.34,.07,wood,.012)
+     box(x,y-.29,-2.69,.054,.05,.43,0xb87a32,.008).rotation.x=-.72
+   }
+ }
+ books(-1.99,upper,-2.57,upperBooks.length,1,upperBooks)
+ for(const x of [-2.44,.96]){
+   box(x,3.235,-2.685,.086,2.14,.39,wood,.018)
+   box(x,3.235,-2.481,.028,2.11,.014,0xc88636,.006)
+ }
+ box(-.74,4.34,-2.66,3.53,.105,.52,wood,.024)
+ box(-.74,4.266,-2.7,3.45,.038,.42,oak,.012)
  interactive('Clock')
  cyl(.48,upper+.32,-2.56,.32,.16,dark).rotation.x=1.571
  cyl(.48,upper+.32,-2.47,.27,.04,ivory).rotation.x=1.571
+ mesh(new T.TorusGeometry(.276,.018,12,72),0xd9a558,.48,upper+.32,-2.457)
+ mesh(new T.TorusGeometry(.078,.014,10,40),0xb87a32,.48,upper+.706,-2.55)
+ for(const x of [.30,.66])cyl(x,upper+.046,-2.54,.036,.089,0xd9a558,.05)
  const minuteHand=box(.48,upper+.32,-2.431,.018,.19,.009,dark)
  const hourHand=box(.48,upper+.32,-2.441,.027,.135,.009,dark)
  minuteHand.geometry.translate(0,.095,0)
@@ -408,13 +518,17 @@ const printed=[]
  interactive('Posters')
  box(1.98,2.87,-2.82,1.39,1.73,.12,dark,.02)
  box(1.98,2.87,-2.748,1.24,1.58,.04,ivory)
- mesh(new T.PlaneGeometry(1,1.29),poster,1.98,2.87,-2.72)
+ const print=mesh(new T.PlaneGeometry(1,1.29),poster,1.98,2.87,-2.72)
+ print.material=new T.MeshStandardMaterial({map:poster,roughness:.83})
+ print.receiveShadow=true
  action=null
 
  shadow(.2,-1.85,5.9,2.5)
  box(.2,1.2,-1.94,4.54,.16,1.6,oak,.045)
+ box(.2,1.085,-1.94,4.42,.072,1.49,wood,.024)
+ box(.2,1.12,-1.94,4.46,.014,1.53,0xb87a32,.006)
  for(let x of [-1.76,2.16])for(let z of [-1.38,-2.48])box(x,.56,z,.16,1.12,.16,wood,.02)
- for(let i=0;i<3;i++){box(1.87,.32+i*.31,-1.92,.87,.298,1.21,wood,.025);box(1.87,.32+i*.31,-1.3,.26,.04,.055,dark)}
+ for(let i=0;i<3;i++){box(1.87,.32+i*.31,-1.92,.87,.298,1.21,wood,.025);box(1.87,.32+i*.31,-1.3,.26,.04,.055,0xd9a558,.014)}
  interactive('Desk notes')
  for(let i=0;i<4;i++)box(1.22,1.29+i*.012,-1.77,.58,.012,.76,ivory).rotation.y=i*.13
  for(let i=0;i<6;i++)box(1.20,1.336,-1.98+i*.071,.34+.09*Math.sin(i),.004,.013,0x807360).rotation.y=.09
@@ -426,6 +540,8 @@ const printed=[]
  cyl(-1.13,1.44,-1.57,.14,.32,ivory);cyl(-1.13,1.602,-1.57,.12,.006,dark)
  mesh(new T.TorusGeometry(.09,.024,12,32),ivory,-.99,1.45,-1.57)
  cyl(-1.13,1.295,-1.57,.208,.027,ivory)
+ mesh(new T.TorusGeometry(.13,.009,10,48),0xb87a32,-1.13,1.601,-1.57).rotation.x=Math.PI/2
+ box(0,1.285,-1.8,1.82,.009,1.17,0x25443e,.004)
  interactive('Notifications')
  box(0,1.32,-1.77,1.44,.08,.89,0xc4c4bf,.036)
  keyboard(mesh,box,texture)
@@ -434,32 +550,41 @@ const printed=[]
  action=null
  shadow(.1,-.22,2.45,2)
  for(let x of [-.44,.54])for(let z of [-.57,.32])box(x,.34,z,.105,.68,.105,wood,.03)
+ for(let x of [-.44,.54])for(let z of [-.57,.32])shadow(x,z,.52,.52)
  for(let x of [-.44,.54])for(let z of [-.57,.32])cyl(x,.064,z,.068,.113,0xb87a32)
- piping(.05,.715,-.13,1.34,1.25,.15,0xf59351)
+ piping(.05,.715,-.13,1.34,1.25,.15,0x391f16)
  box(.05,.7,-.13,1.34,.32,1.25,rust,.15)
- box(.05,1.13,.39,1.35,1.1,.32,0xb84b22,.155).rotation.x=.14
+ const back=box(.05,1.13,.39,1.35,1.1,.32,leather.back,.155)
+ back.rotation.x=.14
+ tuft(back,[-.36,0,.36],[-.15,.23],.076)
  for(let x of [-.31,.05,.41])for(let y of [.98,1.36])
-   ball(x,y,.544+(y-1.13)*.14,.037,.037,.019,0x873419)
+   ball(x,y,.488+(y-1.13)*.14,.035,.035,.019,0x381c15)
  for(let x of [-.57,.67])box(x,.88,-.12,.17,.46,1.08,rust,.08)
 
  shadow(2.16,1.82,1.9,1.8)
- cyl(2.16,.35,1.82,.17,.7,wood,.32);cyl(2.16,.73,1.82,.63,.1,oak)
+ shadow(2.16,1.82,1.14,1.14)
+ const foot=[[0,0],[.36,0],[.36,.046],[.33,.08],[.27,.09],[.24,.13],[.15,.18],[.10,.24],[.10,.41],[.14,.45],[.145,.49],[.12,.51],[.15,.6],[.33,.68]]
+ mesh(new T.LatheGeometry(foot.map(([r,h])=>new T.Vector2(r,h)),64),wood,2.16,0,1.82)
+ cyl(2.16,.43,1.82,.135,.024,0xd9a558)
+ cyl(2.16,.67,1.82,.58,.05,wood)
+ cyl(2.16,.73,1.82,.63,.1,oak)
  interactive('About me')
  booksStack(2.15,.78,1.85)
  }
- root.traverse(({material})=>{
-   if(material?.map&&[poster].includes(material.map))printed.push(material)
- })
- illuminate(Number(lampOn[room]))
+ action=null
+ const lights=tank?[]:pictureLights({root,box,cyl,haze,room,hits})
+ contactLight(root,glass,room,beamSlope)
+ setLamp(Number(lampOn[room]))
+ updateSky()
  for(const {pivot,parts,rest} of models.values()){
    new T.Box3().setFromObject(parts).getCenter(rest)
    pivot.position.copy(rest)
    parts.position.copy(rest).negate()
  }
- const targets=[...models.keys()]
+ const targets=[...models.keys(),...lights]
  const stripe=hits.find(m=>m.userData.spindle)
  // Keep the original footprint active when an object lifts away from the cursor.
- const restHits=hits.filter(m=>!isCushion(m.userData.label)&&m.userData.label!=='Curtains'&&!drawers.includes(m.userData.label)).map(m=>{
+ const restHits=hits.filter(m=>!lights.includes(m.userData.label)&&!isCushion(m.userData.label)&&m.userData.label!=='Curtains'&&!drawers.includes(m.userData.label)).map(m=>{
    const proxy=new T.Mesh(m.geometry,m.material)
    proxy.userData.label=m.userData.label
    m.updateWorldMatrix(true,false)
@@ -467,20 +592,20 @@ const printed=[]
    proxy.updateMatrixWorld()
    return proxy
  })
- sun.shadow.needsUpdate=true
- return {scene,root,sun,earth,fixture,models,hits,restHits,stripe,targets,illuminate,updateClock}
+ updateShadows()
+ return {scene,root,tank,updateShadows,earth,fixture,models,hits,restHits,stripe,targets,lights,setLamp,updateSky,updateClock}
 function booksStack(x,y,z){
  for(let i=0;i<3;i++){
    const a=i*.28,h=y+.065+i*.13
-   for(const dy of [-.055,.055])box(x,h+dy,z,.63,.019,.48,palette[i],.007).rotation.y=a
-   box(x,h,z,.594,.092,.45,0xf2d6ac,.008).rotation.y=a
-   box(x-.296*Math.cos(a),h,z+.296*Math.sin(a),.038,.125,.48,palette[i],.012).rotation.y=a
+   for(const dy of [-.055,.055])box(x,h+dy,z,.63,.022,.48,bookColors[i],.01).rotation.y=a
+   box(x,h,z,.585,.09,.435,0xffebc9,.014).rotation.y=a
+   box(x-.296*Math.cos(a),h,z+.296*Math.sin(a),.055,.131,.48,bookColors[i],.026).rotation.y=a
  }
 }
 }
-const rooms=[createRoom(0),createRoom(1)]
+const rooms=[0,1,2].map(createRoom)
 const cushion=createCushions(rooms[1])
-setCurtains(1)
+setCurtains(0)
 let active=rooms[0]
 let cordReturn=null
 function releaseCord(distance){
@@ -490,8 +615,8 @@ function releaseCord(distance){
 function toggleLamp(){
  lampOn[room]=!lampOn[room]
  const target=Number(lampOn[room])
- if(reduce){level=target;active.illuminate(level)}
- else fade={from:level,to:target,start:performance.now()}
+ if(reduce){lampLevel=target;active.setLamp(lampLevel)}
+ else fade={from:lampLevel,to:target,start:performance.now()}
  describe()
  animate()
 }
@@ -500,7 +625,7 @@ let focus=null,motion=null,turn=null,frame,quiet=performance.now(),idleIndex=0
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
 const quarter=Math.PI/2,center=quarter/2
 const canvas=renderer.domElement,ray=new T.Raycaster()
-// Both rooms are resident, with independent lighting and cached shadow maps.
+// All rooms are resident, with independent lighting and cached shadow maps.
 // Project them through the same canvas so neither needs to be built mid-turn.
 function drawRoom(view,yaw,scale=1,x=0,depth=0){
  const distance=(19+depth)*Math.cos(tilt)
@@ -539,7 +664,7 @@ function render(){
    drawRoom(view,yaw,scale+.34*behind,offset*(1-behind),depth)
  }
  place(active,yawA,1-p,scaleA,-dir*(scaleB*radius(yawB)+gap*p))
- place(rooms[1-room],yawB,p,scaleB,dir*(scaleA*radius(yawA)+gap*(1-p)))
+ place(rooms[turn.next],yawB,p,scaleB,dir*(scaleA*radius(yawA)+gap*(1-p)))
 }
 const hint=document.querySelector('#guide')
 const touch=matchMedia('(hover: none) and (pointer: coarse)')
@@ -554,6 +679,10 @@ function nameFor(label){
  return label
 }
 function describe(){
+ if(active.lights.includes(focus)&&canvas.classList.contains('keyboard')){
+   hint.textContent=focus.name
+   return
+ }
  if(isCushion(focus)){
    hint.textContent=canvas.classList.contains('keyboard')?'Enter to return '+focus.toLowerCase()+' to sofa':'Drag to move · Flick to toss'
    return
@@ -569,7 +698,7 @@ function describe(){
  const descriptions={
    Curtains:curtainsClosed?'Open the curtains':'Close the curtains',
    Lamp:lampOn[room]?'Turn the lamp off':'Turn the lamp on',
-   Globe:'Spin the globe',Clock:'View time',Posters:'View posters',Music:'Open record player',Notifications:'Read notifications',Projects:'View projects',
+   Aquarium:'Look inside the aquarium',Globe:'Spin the globe',Clock:'View time',Posters:'View posters',Music:'Open record player',Notifications:'Read notifications',Projects:'View projects',
    'Desk notes':'Read desk notes','Off the clock':'Off the clock','About me':'About me'
  }
  hint.textContent=descriptions[nameFor(focus)]||(touch.matches?'Tap objects to explore':'Hover near objects to explore')
@@ -611,6 +740,11 @@ function animate(){
 function activate(label){
  if(turn||!label||motion?.clicked)return
  quiet=performance.now()
+ if(active.lights.includes(label)){
+   label.toggle()
+   animate()
+   return
+ }
  if(isCushion(label)){
    cushion.reset(label)
    animate()
@@ -646,6 +780,10 @@ function liftModel(label,model,lift){
  const {pivot,rest}=model
  model.lift=lift
  pivot.position.copy(rest)
+ if(label==='Aquarium'){
+   active.tank.highlight(lift)
+   return
+ }
  if(upperBooks.includes(label)){
    // Lift vertically, keeping the spine over its own narrow slot.
    pivot.position.y+=.235*lift
@@ -707,7 +845,7 @@ function pose(now){
    else if(label===motion?.label)lift=cue
    if(lift===model.lift)continue
    liftModel(label,model,lift)
-   active.sun.shadow.needsUpdate=true
+   if(label!=='Aquarium')active.updateShadows()
  }
 }
 function setPlaying(value){
@@ -737,7 +875,7 @@ function update(now){
    drawer.position=T.MathUtils.lerp(from,to,t)
    const model=rooms[0].models.get(drawer)
    model.pivot.position.x=model.rest.x+.74*drawer.position
-   rooms[0].sun.shadow.needsUpdate=true
+   rooms[0].updateShadows()
    if(t===1)drawer.slide=null
    else animate()
  }
@@ -768,8 +906,8 @@ function update(now){
  if(hovering||motion)pose(now)
  if(fade){
    const t=T.MathUtils.clamp((now-fade.start)/530,0,1)
-   level=T.MathUtils.lerp(fade.from,fade.to,t*t*(3-2*t))
-   active.illuminate(level)
+   lampLevel=T.MathUtils.lerp(fade.from,fade.to,t*t*(3-2*t))
+   active.setLamp(lampLevel)
    if(t===1)fade=null
  }
  if(turn){
@@ -777,9 +915,9 @@ function update(now){
    turn.progress=t*t*(3-2*t)
    if(!turn.announced&&t>=.5){
      turn.announced=true
-     displayRoom(1-room)
+     displayRoom(turn.next)
    }
-   if(t===1)finishTurn()
+   if(t===1)finishTurn(turn.next)
  }
  if(playing){
    rotation+=(now-lastSpin)*Math.PI/1500
@@ -792,21 +930,21 @@ function update(now){
  render()
  if(orbit||turn||motion||hovering||fade||(playing&&active.stripe))animate()
 }
-function finishTurn(){
+function finishTurn(next){
  // Reset the hidden room only after its last visible frame.
  for(const [label,model] of active.models){
    if(model.lift)liftModel(label,model,0)
    model.tween=null
  }
- if(hovering)active.sun.shadow.needsUpdate=true
- active.illuminate(Number(lampOn[room]))
+ if(hovering)active.updateShadows()
+ active.setLamp(Number(lampOn[room]))
  fade=null
  turn=null
  canvas.removeAttribute('aria-busy')
  hovering=false
- room=1-room
+ room=next
  active=rooms[room]
- level=Number(lampOn[room])
+ lampLevel=Number(lampOn[room])
  angle=center
  quiet=performance.now()
  describe()
@@ -821,15 +959,16 @@ function change(dir){
  cordReturn=null
  drag=null
  canvas.style.cursor='grab'
+ const next=(room+dir+rooms.length)%rooms.length
  if(reduce){
    orbit=null
-   finishTurn()
+   finishTurn(next)
    displayRoom(room)
    render()
    if(playing)animate()
    return
  }
- turn={dir,start:quiet,duration:2700,progress:0}
+ turn={dir,next,start:quiet,duration:2700,progress:0}
  canvas.setAttribute('aria-busy','true')
  animate()
 }
@@ -995,7 +1134,7 @@ canvas.onpointerup=e=>{
 }
 if(!reduce)setInterval(()=>{
  if(document.hidden||document.querySelector('dialog[open]')||turn||motion||drag||focus||performance.now()-quiet<2800)return
- const order=room?['Music','Off the clock']:['Notifications','Posters','Desk notes',upperBooks[0],'About me','Clock','Stacked books','Lower right books','Lower left books']
+ const order=active.tank?['Aquarium']:room?['Music','Off the clock']:['Notifications','Posters','Desk notes',upperBooks[0],'About me','Clock','Lower right books','Lower left books']
  motion={label:order[idleIndex++%order.length],start:performance.now()}
  animate()
 },8500/idleSpeed)
@@ -1021,15 +1160,42 @@ setInterval(()=>{
  const now=performance.now()
  const dt=Math.min(.1,(now-globeTime)/1000)
  globeTime=now
- if(document.hidden||popup.open||!active.earth)return
+ if(document.hidden||popup.open)return
+ const tank=active.tank||rooms[turn?.next]?.tank
+ if(tank){
+   tank.update(now)
+   animate()
+ }
+ if(!active.earth)return
  active.earth.rotation.y+=globeSpeed*dt
  animate()
 },50)
-function tickClock(){
- rooms[0].updateClock()
- if(active===rooms[0])animate()
- setTimeout(tickClock,60000-Date.now()%60000)
+function groundLight(){
+ const mix=(a,b)=>new T.Color(a).lerp(new T.Color(b),sky.day).getStyle()
+ document.body.style.setProperty('--spill',mix(0x48576b,0xab763e))
+ document.body.style.setProperty('--falloff',mix(0x353c47,0x624830))
 }
-setTimeout(tickClock,60000-Date.now()%60000)
-return {switchRoom:change,setPlaying}
+function refreshSky(){
+ sky=skyAt(new Date(),coordinates)
+ for(const view of rooms)view.updateSky()
+ rooms[0].updateClock()
+ groundLight()
+ animate()
+}
+groundLight()
+if(!skyLocation)grantedLocation().then(location=>{
+ if(location){
+   coordinates=location
+   refreshSky()
+ }
+})
+function tickClock(){
+ if(!document.hidden)refreshSky()
+ setTimeout(tickClock,30000-Date.now()%30000)
+}
+setTimeout(tickClock,30000-Date.now()%30000)
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden)refreshSky()
+})
+return {switchRoom:change,setPlaying,tank:rooms[2].tank}
 }

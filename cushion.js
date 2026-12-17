@@ -173,7 +173,7 @@ export function createCushions(room) {
         pivot.quaternion.copy(body.quaternion).multiply(inverse)
       }
     }
-    if (moving || awake) room.sun.shadow.needsUpdate = true
+    if (moving || awake) room.updateShadows()
     return moving || awake
   }
   function reset(label) {
@@ -185,7 +185,7 @@ export function createCushions(room) {
     body.quaternion.copy(initial)
     body.aabbNeedsUpdate = true
     body.sleep()
-    room.sun.shadow.needsUpdate = true
+    room.updateShadows()
   }
   return { grab, carry, release, step, reset }
 }

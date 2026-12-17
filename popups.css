@@ -75,3 +75,22 @@ dialog.globe::backdrop{background:#171a16a8;backdrop-filter:blur(9px)}
 .globe canvas:focus-visible{outline:2px solid #ffde9a;outline-offset:2px;border-radius:12px}
 .globe article p{color:#fff5da;text-align:center;font-size:16px;margin:8px 0 0;text-shadow:0 1px 4px #241808}
 .globe #close{top:0;right:0}
+
+/* Float the live tank over the room, with only the glass defining its edges. */
+dialog[data-object=aquarium]{width:min(94vw,calc((94dvh - 88px)*2.18),1160px)}
+dialog[data-object=aquarium]::backdrop{background:#101916a6;backdrop-filter:blur(9px)}
+[data-object=aquarium] .case,[data-object=aquarium] .face{
+ padding:0;border-radius:0;max-height:none;overflow:visible;
+ background:none;box-shadow:none;transform:none
+}
+[data-object=aquarium] .case:before{display:none}
+[data-object=aquarium] #close{top:-40px;right:1%;color:#143d3c}
+[data-object=aquarium] canvas{
+ height:auto;aspect-ratio:2.18;touch-action:none;cursor:grab;
+ filter:drop-shadow(0 22px 15px #0008)
+}
+[data-object=aquarium] canvas:active{cursor:grabbing}
+[data-object=aquarium] canvas:focus-visible{outline:2px solid #f4c285;outline-offset:3px}
+@media(max-width:540px) and (orientation:portrait){
+ [data-object=aquarium] canvas{aspect-ratio:1.32}
+}

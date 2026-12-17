@@ -11,9 +11,15 @@ Drag left or right to orbit and up or down to tilt. Continue past either side an
 
 Move near an interactive object to lift it. The footer describes what a click will do. Click or tap the object itself to open its content. With a keyboard, tab to the room, select an object with the up and down arrows and press Enter. Escape closes the current dialog. With Reduce Motion enabled, objects ease into a smaller lift and stay still until the pointer leaves.
 
-Click the study desk lamp or the floor lamp in the lounge to switch between warm lighting and moonlight. The rooms remember their individual light settings until the page reloads.
+The study starts with its curtains open. Click the curtains or the glass to adjust the daylight and its reflection on the floor. The study desk lamp and lounge floor lamp each control only their own light. Click or tap the long brass light above the study curtains, the poster light or any of the three record lights to switch just that light on or off. The rooms remember their individual light settings until the page reloads.
 
-On the upper shelf, each of the ten upright books lifts independently. From left to right, they open to Projects 1 through 10, with covers matching their spines. The horizontal stack and both lower rows still lift as groups and open the red cover at Project 1. Click or tap the cover, or press Enter or Space while it has focus, to open the book. Use **Previous** and **Next** below the open book to turn pages. Navigation wraps in both directions. Click outside the book or press Escape to dismiss it.
+Both rooms follow the device clock. The sky updates every 30 seconds and when the tab becomes visible. SunCalc computes sun and moon positions and lunar illumination locally. The miniature windows compress the arc to keep the sky visible. The light switches never change the time of day.
+
+Leave `skyLocation` in `portfolio.js` set to `null` for the visitor’s location. The site uses browser coordinates only if location permission was already granted. Otherwise it estimates rise and set times using a representative city in the browser’s time zone (`zone-centers.json`, from public-domain IANA tzdb zone.tab). Fixed offsets use an equatorial estimate. Set `skyLocation` to `[latitude, longitude]` in decimal degrees to use the same location for everyone.
+
+On the upper shelf, each of the five upright books lifts independently. From left to right, they open to Projects 1 through 5, with covers matching their spines. Both lower rows lift as groups and open the clay cover at Project 1. All ten projects are available inside each book. Click or tap the cover, or press Enter or Space while it has focus, to open the book. Use **Previous** and **Next** below the open book to turn pages. Navigation wraps in both directions. Click outside the book or press Escape to dismiss it.
+
+In the Aquarium, click or tap the glass or suspended lights to watch six cherry barbs, eight neon tetras and three angelfish swim in groups among the moving plants. Drag the tank to turn or tilt it like the Study clock. Release to glide back to the front over 1.5 seconds. With reduced motion enabled, the tank returns immediately. Hold an arrow key to turn or tilt the tank. Releasing it or moving the pointer away after hovering also starts the 1.5-second return. Tap near the fish in the close-up to make them scatter and regroup. Press Escape or use the close button to return to the room.
 
 In the Lounge, drag either the patterned cream pillow or the gold pillow and release slowly to put it down. Flick to toss it. If it lands out of reach, focus the room, select the pillow with the up or down arrow and press Enter to return it to the sofa.
 
@@ -21,8 +27,8 @@ In the Lounge, drag either the patterned cream pillow or the gold pillow and rel
 
 Start in `book-art.js`. Changes appear in the local preview after saving and reopening the book.
 
-- Set `coverTitle` for the grouped books. The individual covers use the matching project heading. Edit `paintCover` for the moon, stars, border and hills.
-- Edit `bookStyle` for the paper, binding, ink, lettering and timing. The opening lasts `openMs` milliseconds and each page turn lasts `turnMs` milliseconds. Reduce Motion stops automatic floating. Clicking the cover, Previous or Next still animates the paper.
+- The solid covers have no printed text. Set `coverTitle` for the grouped books’ accessible label. Individual books use their project heading as the label.
+- Edit `bookColors` for the five shelf colors and `bookStyle` for the paper, binding, ink, lettering and timing. The opening lasts `openMs` milliseconds and each page turn lasts `turnMs` milliseconds. Reduce Motion stops automatic floating. Clicking the cover, Previous or Next still animates the paper.
 - Edit or reorder the ten examples in `projects`. Each entry makes one spread. Set `heading` to override the automatic project number. The left page uses `icon` from `illustrations`. The right page uses `title`, `description` and `tools`. Set `ink` to a six-digit hex color. Descriptions wrap and shrink to fit.
 - Edit `paintPage` to change every spread, or add `drawLeft` or `drawRight` to an individual project to replace one side. Each function receives the canvas context, project and zero-based index. The drawing area is 960 × 1280 with the origin at the top left. An empty function leaves the page blank.
 
@@ -81,6 +87,8 @@ export const tracks = [
 
 With Google Chrome installed and the preview on port 5173, run `node check.mjs`. The checks use the sample posters and tracks. They cover desktop and mobile layouts, nearby pointer movement, independent shelf movement, poster navigation, lighting, floor stability, room changes and audio controls. To test another preview, set `TEST_URL` to its URL.
 
+Run `node check-aquarium.mjs` to verify room navigation and the moving aquarium on desktop and mobile.
+
 Run `node check-hover.mjs` to verify the rendered laptop position over time with Reduce Motion both on and off.
 
-Run `node inspect.mjs` to capture both rooms at multiple angles, sample the transition, and measure the timing of rendered frames in Chrome. The screenshots go to `/private/tmp/` on macOS. Frame rates depend on the display, GPU and browser load.
+Run `node inspect.mjs` to capture all three rooms at multiple angles, sample the transition, and measure the timing of rendered frames in Chrome. The screenshots go to `/private/tmp/` on macOS. Frame rates depend on the display, GPU and browser load.
