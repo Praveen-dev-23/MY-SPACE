@@ -36,22 +36,6 @@ export function pillow(mesh,x,y,z,color,lean){
  return cushion
 }
 
-export function atlas(c){
- c.fillStyle='#295962';c.fillRect(0,0,512,512)
- c.fillStyle='#d8bd80'
- for(const outline of [
-   '208,190 234,158 268,167 278,211 306,239 287,265 286,298 266,346 246,324 239,263 213,252 201,223',
-   '216,148 228,119 245,108 261,58 285,89 317,69 361,53 423,72 479,66 448,117 414,122 401,183 379,204 367,245 350,197 325,237 310,191 296,217 277,173 258,153 251,129 236,157',
-   '17,83 62,49 102,73 138,62 166,112 114,158 107,190 122,229 93,205 60,145 47,101',
-   '120,228 143,225 166,256 189,267 166,311 148,337 134,403 124,350 128,298 111,257',
-   '141,37 201,30 183,75 157,93','396,322 438,292 458,340 440,368 421,343 394,353'
- ]){
-   c.beginPath()
-   for(const p of outline.split(' '))c.lineTo(...p.split(',').map(Number))
-   c.closePath();c.fill()
- }
-}
-
 export function keyboard(mesh,box,texture){
  const keys=texture(c=>{
    c.fillStyle='#181b1e';c.fillRect(0,0,512,512)

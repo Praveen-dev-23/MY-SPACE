@@ -64,14 +64,66 @@ async function object(pos,title,name){
  if(width===1200)await shot(name)
  await page.mouse.click(x,y)
  await page.waitForSelector('dialog[open]')
- assert.equal(await page.innerText('h2'),title)
+ if(title==='Projects')await verifyBook()
+ else assert.equal(await page.innerText('h2'),title)
  console.log(width,name,title)
  if(title!=='Late Light')await page.keyboard.press('Escape')
 }
+async function verifyBook(){
+ const canvas=page.locator('dialog canvas')
+ const next=page.getByRole('button',{name:'Next',exact:true})
+ const previous=page.getByRole('button',{name:'Previous',exact:true})
+ const project=n=>page.waitForSelector('dialog canvas[aria-label^="Project '+n+' of 10."]')
+ assert.equal(await page.locator('dialog button:visible').count(),0)
+ assert.equal(await canvas.getAttribute('aria-label'),'Open book, Project 1')
+ await page.waitForTimeout(700)
+ await shot('cover')
+ const cover=await canvas.boundingBox()
+ await page.mouse.click(cover.x+cover.width*.5,cover.y+cover.height*.58)
+ await page.waitForTimeout(950)
+ assert.equal(await page.locator('dialog button:visible').count(),0,'controls appeared before opening finished')
+ await shot('opening')
+ await project(1)
+ await shot('project1')
+ assert.equal(await page.locator('dialog button:visible').count(),2)
+ assert.ok(await page.locator('.face').evaluate(el=>el.scrollHeight<=el.clientHeight))
+ const box=await canvas.boundingBox()
+ for(const control of [next,previous])assert.ok((await control.boundingBox()).y>=box.y+box.height)
+ await page.keyboard.press('ArrowRight')
+ await page.mouse.move(box.x+box.width*.65,box.y+box.height*.58)
+ await page.mouse.down()
+ await page.mouse.move(box.x+box.width*.35,box.y+box.height*.58,{steps:5})
+ await page.mouse.up()
+ await page.waitForTimeout(1200)
+ assert.match(await canvas.getAttribute('aria-label'),/^Project 1 of 10/)
+ async function flip(control,from,to){
+   const before=await page.screenshot({clip:box})
+   await control.click()
+   await page.waitForTimeout(650)
+   assert.match(await canvas.getAttribute('aria-label'),new RegExp('^Project '+from+' of 10'))
+   const during=await page.screenshot({clip:box})
+   await project(to)
+   const after=await page.screenshot({clip:box})
+   assert.ok(!before.equals(during)&&!after.equals(during),'missing intermediate paper turn')
+ }
+ await flip(next,1,2)
+ await shot('project2')
+ await flip(previous,2,1)
+ await previous.click()
+ await project(10)
+ await shot('project10')
+ await next.click()
+ await project(1)
+}
 async function shelves(){
+ // Moving directly between narrow spines must also work while the last one settles.
+ for(let i=0;i<10;i++){
+   await page.mouse.move(...point([-2.22+.142*i,3.48,-2.39]))
+   assert.equal(await page.innerText('#guide'),'View project '+(i+1))
+ }
  // Compare the upper face of each group with its resting position.
  const items=[
-   ['upper',[-1.53,3.51,-2.39],[-1.51,3.73,-2.39]],
+   ['upper',[-1.51,3.48,-2.39],[-1.51,3.73,-2.39]],
    ['stack',[-.46,3.39,-2.38],[-.47,3.52,-2.37]],
    ['clock',[.48,3.52,-2.45],[.48,3.73,-2.46]],
    ['left',[-1.91,2.56,-2.39],[-1.9,2.73,-2.39]],
@@ -90,7 +142,7 @@ async function shelves(){
    await page.mouse.move(...point(pos))
    // Allow the previous model to settle fully before comparing exact pixels.
    await page.waitForTimeout(15200)
-   assert.equal(await page.innerText('#guide'),name==='clock'?'View time':'View projects',name)
+   assert.equal(await page.innerText('#guide'),name==='clock'?'View time':name==='upper'?'View project 6':'View projects',name)
    await shot('shelf-'+name)
    const i=items.findIndex(item=>item[0]===name)
    assert.ok(!(await region(sample)).equals(originals[i]),name+' did not lift')
@@ -137,7 +189,7 @@ await lamp([2,2.23,-2.2],'study')
 await object([0,1.79,-2.143],'Notifications','laptop')
 await posters()
 await shelves()
-await object([-1.75,3.35,-2.39],'Projects','shelves')
+await object([-2.22,3.48,-2.39],'Projects','shelves')
 await object([1.22,1.35,-1.77],'Desk notes','papers')
 // Leave the study dark and check its switch again after returning from the lounge.
 await page.mouse.click(...point([2,2.23,-2.2]))
@@ -149,7 +201,9 @@ await shot('lounge')
 baseline=await wood()
 await near([-2.86,1.06,1.20],'Open record player','record')
 await lamp([2.62,2.59,-1.98],'lounge')
-await object([1.63,1.34,-1.64],'About me','cushion')
+await page.mouse.click(...point([1.59,1.37,-1.79]))
+await page.waitForTimeout(500)
+assert.equal(await page.locator('dialog[open]').count(),0)
 await object([.43,.99,1.09],'Off the clock','camera')
 await object([-2.14,1.31,.35],'Late Light','record')
 assert.equal(await page.locator('.player.playing').count(),0)
@@ -174,6 +228,41 @@ await page.click('[aria-label=Play]')
 await page.waitForSelector('.playing')
 await page.click('[aria-label=Pause]')
 await page.keyboard.press('Escape')
+// Each pillow can be dropped, picked up again, tossed and reset independently.
+for(const [x,color] of [[1.59,'gold'],[-.49,'cream']]){
+const start=point([x,1.37,-1.79])
+await page.mouse.move(...start)
+assert.match(await page.innerText('#guide'),/toss/)
+await page.mouse.down()
+await page.mouse.move(...point([-.8,0,2.1]),{steps:12})
+await page.waitForTimeout(240)
+await page.mouse.up()
+await page.waitForTimeout(1300)
+await page.mouse.move(...point([-.8,.3,2.1]))
+assert.match(await page.innerText('#guide'),/toss/)
+await page.mouse.down()
+await page.mouse.move(...point([.4,.2,1.9]),{steps:3})
+await page.mouse.up()
+await page.waitForTimeout(450)
+assert.equal(await page.locator('dialog[open]').count(),0)
+assert.equal(await page.innerText('#room'),'The Lounge')
+await page.waitForTimeout(1400)
+await page.locator('#stage canvas').focus()
+const resetHint='Enter to return '+color+' cushion to sofa'
+for(let i=0;i<9;i++){
+ await page.keyboard.press('ArrowDown')
+ if(await page.innerText('#guide')===resetHint)break
+}
+assert.equal(await page.innerText('#guide'),resetHint)
+await page.keyboard.press('Enter')
+await page.waitForTimeout(300)
+await page.mouse.move(...start)
+assert.match(await page.innerText('#guide'),/toss/)
+await page.mouse.click(...start)
+await page.waitForTimeout(500)
+assert.equal(await page.locator('dialog[open]').count(),0)
+console.log(width,color,'drop, toss and reset passed')
+}
 async function drag(x,y){
  await page.mouse.move(r.x+r.width*.85,r.y+r.height*.73)
  await page.mouse.down()

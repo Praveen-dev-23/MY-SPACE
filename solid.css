@@ -1,5 +1,4 @@
 /* Rotate around the middle of the object while keeping the front at z=0. */
-dialog[data-object=book]{--depth:clamp(32px,6vw,52px)}
 dialog[data-object=clock]{--diameter:min(440px,88vw,81dvh);--depth:calc(var(--diameter)*.21)}
 dialog:has(.solid-body) .case{
  transform-origin:50% 50% calc(var(--depth)*-.5);
@@ -44,39 +43,6 @@ dialog:has(.solid-body) .face{
 }
 .page-edge.top{top:0;transform:translateY(-50%) translateZ(calc(var(--depth)*-.5)) rotateX(90deg)}
 .page-edge.bottom{bottom:0;transform:translateY(50%) translateZ(calc(var(--depth)*-.5)) rotateX(-90deg)}
-[data-object=book] .reverse{
- border-radius:10px;color:#f4d395;
- background:
- repeating-linear-gradient(35deg,#ffe9be09 0 1px,transparent 1px 3px),
- repeating-linear-gradient(-35deg,#021b130c 0 1px,transparent 1px 3px),
- linear-gradient(115deg,#294c40,#1a352b 48%,#395f4c 70%,#203e32);
- box-shadow:inset 0 0 0 3px #192f28,inset 0 0 12px #0008;
- display:grid;grid-template-columns:1fr 8% 1fr;padding:2.6%;
-}
-[data-object=book] .reverse:before,.cover-art{
- content:'';border:4px double #d4af68;outline:1px solid #ad8742;outline-offset:5px;
-}
-.binding{
- margin:max(-19px,-2.1vw) 14%;border-radius:5px;
- background:
- linear-gradient(90deg,#081f19aa,#fff6d511 33%,#fff6d522 50%,#0b251da1),
- linear-gradient(#204033 7%,#d5ad65 7% 7.5%,#214333 7.5% 9%,#d5ad65 9% 9.5%,#214333 9.5% 90.5%,#d5ad65 90.5% 91%,#214333 91% 92.5%,#d5ad65 92.5% 93%,#204033 93%);
- box-shadow:0 0 9px #071610;
-}
-.cover-art{
- display:flex;flex-direction:column;justify-content:center;align-items:center;gap:22px;
- text-shadow:0 2px 1px #14271f;
-}
-[data-object=book] .cover-art strong{color:inherit;font:clamp(38px,6vw,64px)/1 'DM Serif Display';letter-spacing:-.05em}
-.cover-art .author{font-size:14px;text-transform:uppercase;letter-spacing:3px}
-.bookplate{font:40px Georgia;width:74px;height:74px;border:3px double #d7b066;border-radius:50%;display:grid;place-items:center}
-[data-object=book] .reverse-close{top:7%;right:5%;background:#314e40;color:#f7d9a2;box-shadow:0 2px #172b22}
-@media(max-width:680px){
- [data-object=book] .reverse{grid-template-columns:9% 1fr;padding:6%}
- [data-object=book] .reverse:before{display:none}
- .binding{margin:-6vw 70% -6vw -5vw}
- [data-object=book] .reverse-close{right:10%}
-}
 .rim{
  left:50%;top:50%;width:var(--depth);
  transform:translate(-50%,-50%) translateZ(calc(var(--depth)*-.5)) rotateZ(var(--angle)) translateX(calc(var(--diameter)*.5)) rotateY(90deg);

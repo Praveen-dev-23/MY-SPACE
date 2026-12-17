@@ -64,3 +64,14 @@ dialog button:active{transform:translateY(3px);box-shadow:0 1px #987453}
  #close{right:14px;top:13px}
  .gallery small{justify-content:start}
 }
+
+/* Let the globe float over the room without the card backing. */
+dialog.globe{width:min(640px,92vw,78dvh);--limit:94dvh}
+.globe .case,.globe .face{background:none;box-shadow:none;padding:0;transform:none;overflow:visible;cursor:auto}
+.globe .case:before{display:none}
+dialog.globe::backdrop{background:#171a16a8;backdrop-filter:blur(9px)}
+.globe canvas{aspect-ratio:1;height:auto;cursor:grab;touch-action:none;filter:drop-shadow(0 16px 12px #140c0666)}
+.globe canvas:active{cursor:grabbing}
+.globe canvas:focus-visible{outline:2px solid #ffde9a;outline-offset:2px;border-radius:12px}
+.globe article p{color:#fff5da;text-align:center;font-size:16px;margin:8px 0 0;text-shadow:0 1px 4px #241808}
+.globe #close{top:0;right:0}

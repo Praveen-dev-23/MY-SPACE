@@ -1,3 +1,5 @@
+import {createBook} from './book.js'
+import {createGlobe} from './globe.js'
 import {finishes} from './lounge-finishes.js'
 import {createGallery} from './gallery.js'
 import {createPlayer} from './player.js'
@@ -49,6 +51,7 @@ for(const keys of rows){
 }
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const face=$('.face')
+let globe,book
 let tiltDrag=null,solid=null,restAngle=0
 function turnOver(direction){
  restAngle+=180*direction
@@ -64,7 +67,9 @@ dialog.addEventListener('keydown',e=>{
  if(!solid||tiltDrag||e.defaultPrevented||e.target.matches("input")||!['ArrowLeft','ArrowRight'].includes(e.key))return
  e.preventDefault()
  e.stopPropagation()
- if(!e.repeat)turnOver(e.key==='ArrowRight'?1:-1)
+ if(e.repeat)return
+ const direction=e.key==='ArrowRight'?1:-1
+ turnOver(direction)
 })
 function centerCard(){
  tiltDrag=null
@@ -85,6 +90,7 @@ const sizeWatch=new ResizeObserver(updateTouchArea)
 sizeWatch.observe(face)
 sizeWatch.observe(article)
 shell.addEventListener('pointerdown',e=>{
+ if(dialog.matches('.globe,[data-object=book]'))return
  if(!e.isPrimary||e.button!==0||e.target.closest('button,a,input'))return
  tiltDrag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:0}
  if(solid)tiltDrag.distance=Math.min(dialog.offsetWidth*.57,300)
@@ -94,6 +100,7 @@ shell.addEventListener('pointerdown',e=>{
  target.setPointerCapture(e.pointerId)
 })
 dialog.onpointermove=e=>{
+ if(dialog.matches('.globe,[data-object=book]'))return
  if(!e.isPrimary)return
  if(tiltDrag){
    if(e.pointerId!==tiltDrag.id)return
@@ -123,6 +130,9 @@ shell.addEventListener('lostpointercapture',e=>{
 })
 dialog.onpointerleave=()=>{if(!tiltDrag)centerCard()}
 function resetPopup(){
+ book?.stop()
+ globe?.stop()
+ dialog.classList.remove('globe')
  centerCard()
  solid?.remove()
  solid=null
@@ -136,20 +146,30 @@ function open(title,source){
  if(dialog.open)return
  resetPopup()
  article.replaceChildren()
- const book=title==='Projects'&&source
+ const isBook=title==='Projects'&&source
  const objects={'Desk notes':'paper',Clock:'clock',Notifications:'laptop',Posters:'poster',Music:'music'}
- dialog.dataset.object=book?'book':objects[title]||''
- if(dialog.dataset.object)solid=buildSolid(shell,dialog.dataset.object,p.name)
+ dialog.dataset.object=isBook?'book':objects[title]||''
  dialog.ariaLabel=title
  dialog.classList.toggle('updates',title==='Notifications')
- if(title==='Clock')showClock(article,dialog)
- else if(book){
-   const cover=add('div','')
-   cover.className='title-page'
-   add('small',p.name,cover)
-   add('h2',title,cover)
-   add('span','✦',cover).setAttribute('aria-hidden','true')
+ if(isBook){
+   book??=createBook()
+   article.append(book.canvas)
+   dialog.append(book.controls)
+   dialog.showModal()
+   book.start(source)
+   return
  }
+ if(dialog.dataset.object)solid=buildSolid(shell,dialog.dataset.object,p.name)
+ if(title==='Globe'){
+   dialog.classList.add('globe')
+   globe??=createGlobe()
+   article.append(globe.canvas)
+   add('p','Drag or use arrow keys to spin')
+   dialog.showModal()
+   globe.start()
+   return
+ }
+ if(title==='Clock')showClock(article,dialog)
  else if(title==='Desk notes')add('h2',title)
  else if(title==='Notifications'){
    const heading=add('h2',title)
@@ -169,10 +189,12 @@ function open(title,source){
    add('h2',title)
  }
  if(title==='Projects'){
- const list=book?add('ol',''):article
- for(let project of p.projects){
- let row=add(book?'li':'div','',list);add('strong',project.title,row);add('p',project.description,row);link('View on GitHub',project.url,row)
- }
+   for(const project of p.projects){
+     const row=add('div','')
+     add('strong',project.title,row)
+     add('p',project.description,row)
+     link('View on GitHub',project.url,row)
+   }
  }else if(title!=='Notifications'&&title!=='Music'&&title!=='Posters'&&title!=='Clock')add('p',{'About me':p.about,'Desk notes':p.notes,'Off the clock':p.hobbies}[title])
  if(title==='About me'){link('GitHub',p.github);if(p.email)link(' Email me','mailto:'+p.email)}
  dialog.showModal();$('.face').scrollTop=0

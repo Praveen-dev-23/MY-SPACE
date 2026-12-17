@@ -1,6 +1,6 @@
 import './solid.css'
 
-// The front stays live HTML so the clock can tick and project links stay usable.
+// The front stays live HTML so the clock can tick and controls stay usable.
 export function buildSolid(shell,kind,name){
  const body=document.createElement('div')
  body.className='solid-body'
@@ -26,16 +26,7 @@ export function buildSolid(shell,kind,name){
      boxEdges(edge('plinth '+layer))
    }
  }else if(kind!=='clock')boxEdges(body)
- if(kind==='book'){
-   back.innerHTML=`
-     <div class="binding"></div>
-     <div class="cover-art">
-       <span class="bookplate">✦</span>
-       <strong>Projects</strong>
-       <span class="author"></span>
-     </div>`
-   back.querySelector('.author').textContent=name
- }else if(kind==='laptop'){
+ if(kind==='laptop'){
    back.innerHTML=`
      <svg class="lid-mark" viewBox="0 0 100 120" aria-hidden="true">
        <path d="M50 28Q48 7 74 1Q75 23 50 28Z

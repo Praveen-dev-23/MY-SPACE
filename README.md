@@ -13,7 +13,33 @@ Move near an interactive object to lift it. The footer describes what a click wi
 
 Click the study desk lamp or the floor lamp in the lounge to switch between warm lighting and moonlight. The rooms remember their individual light settings until the page reloads.
 
-The study clock and four groups of books lift independently. Each opens the Projects list.
+On the upper shelf, each of the ten upright books lifts independently. From left to right, they open to Projects 1 through 10, with covers matching their spines. The horizontal stack and both lower rows still lift as groups and open the red cover at Project 1. Click or tap the cover, or press Enter or Space while it has focus, to open the book. Use **Previous** and **Next** below the open book to turn pages. Navigation wraps in both directions. Click outside the book or press Escape to dismiss it.
+
+In the Lounge, drag either the patterned cream pillow or the gold pillow and release slowly to put it down. Flick to toss it. If it lands out of reach, focus the room, select the pillow with the up or down arrow and press Enter to return it to the sofa.
+
+## Editing the book
+
+Start in `book-art.js`. Changes appear in the local preview after saving and reopening the book.
+
+- Set `coverTitle` for the grouped books. The individual covers use the matching project heading. Edit `paintCover` for the moon, stars, border and hills.
+- Edit `bookStyle` for the paper, binding, ink, lettering and timing. The opening lasts `openMs` milliseconds and each page turn lasts `turnMs` milliseconds. Reduce Motion stops automatic floating. Clicking the cover, Previous or Next still animates the paper.
+- Edit or reorder the ten examples in `projects`. Each entry makes one spread. Set `heading` to override the automatic project number. The left page uses `icon` from `illustrations`. The right page uses `title`, `description` and `tools`. Set `ink` to a six-digit hex color. Descriptions wrap and shrink to fit.
+- Edit `paintPage` to change every spread, or add `drawLeft` or `drawRight` to an individual project to replace one side. Each function receives the canvas context, project and zero-based index. The drawing area is 960 × 1280 with the origin at the top left. An empty function leaves the page blank.
+
+For example, add this method to one project to give it a custom right page.
+
+```js
+drawRight(ctx, project) {
+  ctx.fillStyle = project.ink
+  ctx.font = bookStyle.fonts.title
+  ctx.textAlign = 'center'
+  ctx.fillText(project.title, 480, 620, 760)
+}
+```
+
+The blurred room backdrop, floating shadow and navigation styles live at the top of `study-popups.css`. The 3D shape and opening sequence live in `book.js`.
+
+The **View projects** button on the home page still uses the independent project list in `portfolio.js`.
 
 ## Posters
 

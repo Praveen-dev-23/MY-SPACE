@@ -1,3 +1,4 @@
+import {cushionLabels} from './cushion.js'
 import {finishes} from './lounge-finishes.js'
 import {pillow} from './details.js'
 // A listening room with brass trim, a night skyline and a walnut hi-fi.
@@ -89,7 +90,7 @@ export function lounge({box,cyl,mesh,piping,texture,cloth,finish,interactive,end
    }
  })
  for(let s of [-1,1]){
- interactive(s<0?'Cream cushion':'About me')
+ interactive(cushionLabels[s<0?0:1])
  const cushion=pillow(mesh,.55+s*1.04,1.37,-1.79,s<0?cream:0xe39b44,-s)
  finish(cushion,s<0?pillowMap:cloth,1.26,.012)
 

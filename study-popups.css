@@ -1,46 +1,42 @@
-/* An open clothbound book with a sewn gutter and layered page edges. */
-dialog[data-object=book]{width:min(790px,92vw)}
-[data-object=book] .case{
- padding:11px 12px 16px;border-radius:13px;
- background:repeating-linear-gradient(42deg,#ffffff08 0 1px,transparent 1px 3px),#2e493e;
- box-shadow:inset 0 0 0 2px #233328,inset 0 0 0 5px #476153,0 5px #192c23;
+/* Leave room for the raised leaf inside the camera's field of view. */
+dialog[data-object=book]{
+ width:min(96vw,128dvh,1480px);
+ max-width:100vw;max-height:none;
+ translate:0 max(-5dvh,-6vw,-64px);
 }
-[data-object=book] .case:before{background:#253429}
-[data-object=book] .face{
- padding:0;border-radius:6px;
- background:linear-gradient(90deg,#e4ceaa,#fdf5df 5%,#fffaeb 37%,#ebdcc0 47%,#bfaa86 49.8%,#897459 50%,#dac5a7 50.5%,#fff9e9 56%,#fbf1d9 98%,#e2cdab);
- box-shadow:0 2px #c8ab7f,0 4px #fcebca,0 5px #b19970,0 7px #fff0ca,0 9px #897357;
+dialog[data-object=book]::backdrop{background:#201e19a6;backdrop-filter:blur(9px)}
+[data-object=book] .case,[data-object=book] .face{
+ padding:0;max-height:none;background:none;box-shadow:none;
+ transform:none;overflow:visible;cursor:auto;
 }
-[data-object=book] article{display:grid;grid-template-columns:1fr 1fr;min-height:min(480px,68dvh)}
-[data-object=book] .title-page{
- position:relative;display:grid;align-content:center;justify-items:center;
- margin:26px 34px;padding:32px 8px;border:4px double #b79659;color:#324f40;
+[data-object=book] .case:before,[data-object=book] #close{display:none}
+[data-object=book] canvas{
+ height:min(86dvh,1200px,117vw);
+ filter:drop-shadow(0 18px 15px #100c0959);
+ touch-action:pinch-zoom;
 }
-.title-page small{justify-content:center;letter-spacing:3px;margin-bottom:14px}
-.title-page h2{margin:0;font-size:clamp(40px,6vw,64px)}
-.title-page span{color:#a06a32;font-size:24px;margin:24px 0 0}
-.title-page span:before,.title-page span:after{
- content:'';display:inline-block;width:38px;margin:0 10px 7px;height:1px;background:#b79659;
+[data-object=book] canvas:focus-visible{outline:none;filter:drop-shadow(0 0 9px #fff)}
+@media(prefers-reduced-motion:no-preference){
+ [data-object=book] canvas[role=button]{animation:float-cover 4.8s ease-in-out infinite}
+ @keyframes float-cover{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
 }
-.title-page:before{
- content:'';position:absolute;top:-27px;left:19px;width:25px;height:60px;
- background:linear-gradient(90deg,#8f3020,#c45e37,#8b3928);
- clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);
+[data-object=book] .book-controls{
+ display:flex;justify-content:center;gap:clamp(12px,3vw,32px);margin-top:10px;
 }
-[data-object=book] ol{margin:auto 0;padding:52px 32px 36px 42px;list-style:none;overflow-wrap:anywhere}
-[data-object=book] li{padding:18px 0}
-[data-object=book] li+li{border-top:1px solid #b89a6f75}
-[data-object=book] li:before{content:counter(list-item,decimal-leading-zero);color:#a2502d;margin-right:10px;font:italic 16px Georgia}
-[data-object=book] strong{font:23px 'DM Serif Display';color:#344838}
-[data-object=book] p{margin:6px 0;line-height:1.45}
-@media(max-width:680px){
- dialog[data-object=book]{width:min(440px,91vw)}
- [data-object=book] .face{background:linear-gradient(90deg,#ac9572,#eee1c7 5%,#fff9e9 13%,#fcf1d6)}
- [data-object=book] article{display:block;min-height:0}
- [data-object=book] .title-page{margin:0 25px;padding:50px 0 18px;border:0;border-bottom:3px double #b79659}
- .title-page:before{top:0}
- .title-page span{display:none}
- [data-object=book] ol{padding:0 26px 10px 32px}
+/* Reserve the row so the book stays in place when the controls appear. */
+[data-object=book] .book-controls[hidden]{visibility:hidden}
+[data-object=book] .book-controls button{
+ height:44px;min-width:min(40vw,144px);padding:0 14px;
+ color:#612a1e;font:600 21px 'Cormorant Garamond',Georgia,serif;gap:12px;
+ background:#fffaf0;border:1px solid #fff;
+ box-shadow:0 3px 0 #c59e73,0 7px 14px #39210a42;
+}
+[data-object=book] .book-controls button:hover{background:#fff;color:#833c28}
+[data-object=book] .book-controls button:focus-visible{outline-color:#e4bd72}
+@media(max-height:440px){
+ [data-object=book] canvas{height:80dvh}
+ [data-object=book] .book-controls{margin-top:4px}
+ [data-object=book] .book-controls button{height:36px}
 }
 
 /* Three sheets, with the rules and writing moving together when scrolled. */
