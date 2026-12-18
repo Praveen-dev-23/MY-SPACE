@@ -54,6 +54,7 @@ try{
  await time(night,'midnight')
  assert.notDeepEqual(await sample(forest),day)
  await page.click('[aria-label="Next room"]')
+ await page.waitForFunction(()=>document.querySelector('#room').textContent==='The Lounge'&&!document.querySelector('#stage canvas').hasAttribute('aria-busy'))
  await time(night,'city-night')
  await lamp(point(2.62,2.59,-1.98),city)
  const dark=await sample(city)

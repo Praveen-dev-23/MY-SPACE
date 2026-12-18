@@ -31,23 +31,27 @@ function weave(c){
  }
 }
 
-export function aquarium({box,cyl,mesh,texture,skyline,cloth,shadow,interactive,root,wood}){
+export function aquarium({startPart,windowPart,box,cyl,mesh,texture,skyline,cloth,shadow,interactive,root,wood}){
  const enamel=0xf1e7cc,brass=0xc98542,trim=0x34201c
+ windowPart()
  // A divided window with a raised slatted blind and pull cords.
  box(.45,2.66,-2.84,2.28,2.31,.12,wood).castShadow=false
  mesh(new T.PlaneGeometry(2.12,2.15),skyline,.45,2.66,-2.766)
  for(const x of [-.65,.45,1.55])box(x,2.66,-2.712,.085,2.32,.115,enamel,.01)
  for(const y of [1.54,3.78])box(.45,y,-2.69,2.39,.11,.23,enamel,.015)
+ startPart('Blinds',745,14,900)
  for(let i=0;i<5;i++)box(.45,3.66-i*.105,-2.6,2.15,.028,.15,0xdca771,.009).rotation.x=.56
  for(const x of [1.31,1.4]){
    const length=x===1.31?1.03:1.27
    cyl(x,3.7-length/2,-2.51,.008,length,enamel)
    cyl(x,3.7-length,-2.51,.023,.09,brass)
  }
+ startPart('Radiator',575,-17,900)
  shadow(.45,-2.48,2.4,.9)
  for(const y of [.25,.95])box(.45,y,-2.56,1.75,.075,.09,enamel,.025)
  for(let i=-7;i<=7;i++)box(.45+i*.113,.60,-2.54,.073,.83,.19,enamel,.032)
  for(const x of [-.35,1.25])box(x,.12,-2.54,.088,.24,.17,enamel,.01)
+ startPart('Rug',300,-25,755)
  // A bound wool edge, soft relief and loose fringe catch the low window light.
  const binding=box(.78,.019,.46,2.72,.035,3.95,0xb19770,.014)
  binding.castShadow=false
@@ -74,6 +78,7 @@ export function aquarium({box,cyl,mesh,texture,skyline,cloth,shadow,interactive,
  rug.receiveShadow=true
 
  const x=-2.02,z=.14
+ startPart('Aquarium cabinet',480,17,975)
  shadow(x,z,2.6,6.6)
  box(x,.59,z,1.38,1.12,4.76,wood,.035)
  for(const y of [.07,1.11]){
@@ -93,6 +98,7 @@ export function aquarium({box,cyl,mesh,texture,skyline,cloth,shadow,interactive,
  }
  box(x,.62,2.54,1.15,.85,.07,trim,.02)
  box(x,.62,2.58,1.02,.72,.04,wood,.018)
+ startPart('Planted tank',810,-19,1140)
  for(const dz of [-1.87,1.85]){
    const spill=new T.PointLight(0x63fedd,2.9,3.6)
    spill.position.set(x,2.40,z+dz)

@@ -1,3 +1,4 @@
+import {roomArrival,arrivalDuration} from './room-arrival.js'
 import {carpet,roundCarpet} from './textiles.js'
 import {bookColors} from './book-art.js'
 import {createCushions,isCushion} from './cushion.js'
@@ -136,12 +137,16 @@ key.shadow.radius=6
 key.shadow.normalBias=.012
 key.shadow.autoUpdate=false
 scene.add(key)
+let entering=false
 function updateShadows(){
+ if(entering)return
  sun.shadow.needsUpdate=true
  key.shadow.needsUpdate=true
 }
 const root=new T.Group(),models=new Map(),hits=[]
 scene.add(root)
+const arrival=roomArrival(root,shade)
+const {startPart}=arrival
 let action,fixture,updateClock,earth,tank
 // Keep mesh coordinates in room space and move the assembled object about its center.
 function interactive(label){
@@ -231,7 +236,10 @@ if(room===2){
  glint.rotation.y=Math.PI/2
  glint.scale.set(3.42,2.96,1)
 }
-root.add(glint)
+function windowPart(){
+ startPart('Window',370,-12,940)
+ root.add(glint,windowLight)
+}
 const windowLight=new T.PointLight(0xffd38c,0,6.5)
 function lightThroughGlass(){
  const gap=room?1:1-curtainPosition
@@ -349,7 +357,7 @@ function updateSky(){
  if(room)sun.position.set(-8*side,8*rise,-8)
  else sun.position.set(-8,8*rise,8*side)
  beamSlope.value.set(rise,room?-side:side)
- sun.shadow.needsUpdate=true
+ if(!entering)sun.shadow.needsUpdate=true
  lightThroughGlass()
 }
 function setLamp(value){
@@ -361,7 +369,6 @@ function setLamp(value){
  if(room===2)windowLight.position.set(.45,2.66,-2.31)
  else if(room)windowLight.position.set(0,2.85,-2.28)
  else windowLight.position.set(-1.84,2.53,.12)
- root.add(windowLight)
  shadow(0,0,11,10,-.48)
  const contact=flat(0,-.41,0,8,8,footprint)
  contact.raycast=()=>{}
@@ -385,19 +392,22 @@ function setLamp(value){
  }
  walls(box,room,wood,oak)
  if(room===2){
-   tank=aquarium({box,cyl,mesh,texture,skyline:view,cloth,shadow,interactive,root,wood})
+   tank=aquarium({startPart,windowPart,box,cyl,mesh,texture,skyline:view,cloth,shadow,interactive,root,wood})
    action=null
+   startPart('Floor lamp',850,-38,1100)
    lamp(2.25,0,-2.07,2.68)
  }else if(room){
- lounge({box,cyl,mesh,piping,texture,skyline:view,cloth,finish,mat,interactive,end:()=>action=null,shadow,lamp,T})
+ lounge({startPart,windowPart,box,cyl,mesh,piping,texture,skyline:view,cloth,finish,mat,interactive,end:()=>action=null,shadow,lamp,T})
  }else{
  for(let i=0;i<23;i++)box(-2.75+i*.25,2.225,-2.899,.024,3.76,.023,0x788274)
  for(let i=0;i<12;i++)box(-2.89,.705,-2.7+i*.49,.06,.72,.045,wood)
  box(-2.88,1.08,0,.12,.09,5.9,wood)
+ windowPart()
  mesh(new T.PlaneGeometry(3.1,2.58),view,-2.895,2.48,.1).rotation.y=Math.PI/2
  for(let z of [-1.45,-.42,.62,1.65])box(-2.81,2.48,z,.14,2.7,.09,wood)
  for(let y of [1.18,2.91,3.78])box(-2.8,y,.1,.17,.1,3.25,wood)
  box(-2.57,1.14,.1,.78,.13,3.56,oak,.025)
+ startPart('Curtains',585,12,900)
  // Leave the glass clickable when the curtains are drawn back.
  interactive('Curtains')
  const pane=mesh(new T.PlaneGeometry(3.18,2.6),ivory,-2.70,2.5,.1)
@@ -434,10 +444,13 @@ function setLamp(value){
    updateShadows()
    lightThroughGlass()
  }
+ cyl(-2.65,3.91,.1,.044,4.43,dark).rotation.x=Math.PI/2
+ startPart('Windowsill',820,-32)
  plant(mesh,-2.36,1.21,-.88,.91)
  booksStack(-2.30,1.21,1.12)
- cyl(-2.65,3.91,.1,.044,4.43,dark).rotation.x=Math.PI/2
+ startPart('Rug',290,21,770)
  flat(.19,.009,.45,4.5,3.8,rug)
+ startPart('Globe cabinet',510,-28,900)
  shadow(-2,2.17,1.8,1.9)
  // The globe rests on a fixed cabinet. Each open-topped tray slides along +X.
  box(-2.18,1.365,2.18,1.08,.07,1.36,wood,.021)
@@ -456,6 +469,7 @@ function setLamp(value){
    for(const z of [1.625,2.735])box(-2.12,y,z,.91,.29,.04,oak,.008)
    box(-2.555,y,2.18,.04,.29,1.08,oak,.008)
  })
+ startPart('Globe',975,70,975)
  // Brass globe on a walnut stand
  interactive('Globe')
  const deskGlobe=createGlobeModel()
@@ -472,6 +486,8 @@ function setLamp(value){
    hits.push(part)
  })
  action=null
+ // Keep the clock and books within their own shelf openings throughout the turn.
+ startPart('Bookshelf',555,18,1040)
  // The boards stay fixed. Only the upright books on the upper board lift individually.
  const upper=3.2,lower=2.3
  for(const y of [upper,lower]){
@@ -515,6 +531,7 @@ function setLamp(value){
  books(-2.22,lower,-2.57,6,.85)
  interactive('Lower right books')
  books(-.25,lower,-2.57,7,.85)
+ startPart('Framed print',655,-24,900)
  interactive('Posters')
  box(1.98,2.87,-2.82,1.39,1.73,.12,dark,.02)
  box(1.98,2.87,-2.748,1.24,1.58,.04,ivory)
@@ -523,24 +540,30 @@ function setLamp(value){
  print.receiveShadow=true
  action=null
 
+ startPart('Desk',455,-17,960)
  shadow(.2,-1.85,5.9,2.5)
  box(.2,1.2,-1.94,4.54,.16,1.6,oak,.045)
  box(.2,1.085,-1.94,4.42,.072,1.49,wood,.024)
  box(.2,1.12,-1.94,4.46,.014,1.53,0xb87a32,.006)
  for(let x of [-1.76,2.16])for(let z of [-1.38,-2.48])box(x,.56,z,.16,1.12,.16,wood,.02)
  for(let i=0;i<3;i++){box(1.87,.32+i*.31,-1.92,.87,.298,1.21,wood,.025);box(1.87,.32+i*.31,-1.3,.26,.04,.055,0xd9a558,.014)}
+ startPart('Notes',915,42,900)
  interactive('Desk notes')
  for(let i=0;i<4;i++)box(1.22,1.29+i*.012,-1.77,.58,.012,.76,ivory).rotation.y=i*.13
  for(let i=0;i<6;i++)box(1.20,1.336,-1.98+i*.071,.34+.09*Math.sin(i),.004,.013,0x807360).rotation.y=.09
  box(1.2,1.36,-1.75,.035,.033,.54,dark).rotation.y=-.28
  action=null
+ startPart('Desk lamp',855,-36,900,.58)
  lamp(2,1.28,-2.2,.95)
+ startPart('Stationery',800,-30,900,.68)
  cyl(-1.68,1.5,-2.04,.16,.44,green)
  for(let i=-2;i<3;i++)cyl(-1.68+i*.055,1.74,-2.04,.023,.64,palette[i+2]).rotation.z=-i*.15
+ startPart('Coffee',895,39,900)
  cyl(-1.13,1.44,-1.57,.14,.32,ivory);cyl(-1.13,1.602,-1.57,.12,.006,dark)
  mesh(new T.TorusGeometry(.09,.024,12,32),ivory,-.99,1.45,-1.57)
  cyl(-1.13,1.295,-1.57,.208,.027,ivory)
  mesh(new T.TorusGeometry(.13,.009,10,48),0xb87a32,-1.13,1.601,-1.57).rotation.x=Math.PI/2
+ startPart('Laptop',980,-38,970,.88)
  box(0,1.285,-1.8,1.82,.009,1.17,0x25443e,.004)
  interactive('Notifications')
  box(0,1.32,-1.77,1.44,.08,.89,0xc4c4bf,.036)
@@ -548,6 +571,7 @@ function setLamp(value){
  box(0,1.79,-2.18,1.44,.94,.065,0x202023,.03)
  mesh(new T.PlaneGeometry(1.34,.82),editor,0,1.79,-2.143)
  action=null
+ startPart('Chair',725,47,1090)
  shadow(.1,-.22,2.45,2)
  for(let x of [-.44,.54])for(let z of [-.57,.32])box(x,.34,z,.105,.68,.105,wood,.03)
  for(let x of [-.44,.54])for(let z of [-.57,.32])shadow(x,z,.52,.52)
@@ -561,6 +585,7 @@ function setLamp(value){
    ball(x,y,.488+(y-1.13)*.14,.035,.035,.019,0x381c15)
  for(let x of [-.57,.67])box(x,.88,-.12,.17,.46,1.08,rust,.08)
 
+ startPart('Side table',610,-49,900)
  shadow(2.16,1.82,1.9,1.8)
  shadow(2.16,1.82,1.14,1.14)
  const foot=[[0,0],[.36,0],[.36,.046],[.33,.08],[.27,.09],[.24,.13],[.15,.18],[.10,.24],[.10,.41],[.14,.45],[.145,.49],[.12,.51],[.15,.6],[.33,.68]]
@@ -568,12 +593,13 @@ function setLamp(value){
  cyl(2.16,.43,1.82,.135,.024,0xd9a558)
  cyl(2.16,.67,1.82,.58,.05,wood)
  cyl(2.16,.73,1.82,.63,.1,oak)
+ startPart('Books',940,47,900)
  interactive('About me')
  booksStack(2.15,.78,1.85)
  }
  action=null
- const lights=tank?[]:pictureLights({root,box,cyl,haze,room,hits})
- contactLight(root,glass,room,beamSlope)
+ const lights=tank?[]:pictureLights({startPart,root,box,cyl,haze,room,hits})
+ contactLight(root,glass,room,beamSlope,arrival.contact)
  setLamp(Number(lampOn[room]))
  updateSky()
  for(const {pivot,parts,rest} of models.values()){
@@ -593,7 +619,23 @@ function setLamp(value){
    return proxy
  })
  updateShadows()
- return {scene,root,tank,updateShadows,earth,fixture,models,hits,restHits,stripe,targets,lights,setLamp,updateSky,updateClock}
+ arrival.assemble()
+ function beginArrival(){
+   entering=true
+   sun.shadow.needsUpdate=key.shadow.needsUpdate=false
+   arrival.begin()
+ }
+ function arrive(elapsed,dir){
+   arrival.pose(elapsed,dir)
+   // Fade in the cached shadows only when their casters reach the floor.
+   sun.shadow.intensity=key.shadow.intensity=arrival.contact.value
+   if(elapsed>=arrivalDuration){
+     entering=false
+     lightThroughGlass()
+     updateShadows()
+   }
+ }
+ return {scene,root,arrive,beginArrival,tank,updateShadows,earth,fixture,models,hits,restHits,stripe,targets,lights,setLamp,updateSky,updateClock}
 function booksStack(x,y,z){
  for(let i=0;i<3;i++){
    const a=i*.28,h=y+.065+i*.13
@@ -624,29 +666,40 @@ let angle=Math.PI/4,tilt=.48,drag,width,height,unit,playing=false
 let focus=null,motion=null,turn=null,frame,quiet=performance.now(),idleIndex=0
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
 const quarter=Math.PI/2,center=quarter/2
+const slideDuration=960
 const canvas=renderer.domElement,ray=new T.Raycaster()
 // All rooms are resident, with independent lighting and cached shadow maps.
 // Project them through the same canvas so neither needs to be built mid-turn.
-function drawRoom(view,yaw,scale=1,x=0,depth=0){
+function drawRoom(view,yaw,scale=1,x=0,depth=0,headroom=0){
  const distance=(19+depth)*Math.cos(tilt)
  camera.position.set(distance*Math.sin(yaw),2+(19+depth)*Math.sin(tilt),distance*Math.cos(yaw))
  camera.lookAt(0,2,0)
  const w=width/(2*unit),h=height/(2*unit)
  camera.left=(-w-x)/scale
  camera.right=(w-x)/scale
- camera.top=h/scale
- camera.bottom=-h/scale
+ camera.top=(h+headroom)/scale
+ camera.bottom=(-h+headroom)/scale
  camera.updateProjectionMatrix()
  renderer.render(view.scene,camera)
 }
 function render(){
  if(!width||!height)return
+ fitBuffer()
  renderer.clear()
  if(!turn){
    drawRoom(active,angle)
    return
  }
- const {dir,progress:p}=turn
+ const {dir,next,elapsed}=turn
+ // Overlap the cutaway turn with the first arrivals, then render only the
+ // incoming room. Leave space above the walls for the high shelves and lamps.
+ const p=T.MathUtils.smoothstep(elapsed,0,slideDuration)
+ const overhead=T.MathUtils.smoothstep(elapsed,0,820)*(1-T.MathUtils.smoothstep(elapsed,1150,arrivalDuration))
+ const framing=1-.115*overhead
+ if(p===1){
+   drawRoom(rooms[next],center,framing,0,0,.35*overhead)
+   return
+ }
  // As one cutaway recedes, the next swings into view from the other side.
  // The projected half-widths keep the two plinths clear of each other.
  const edge=dir>0?quarter:0
@@ -661,7 +714,7 @@ function render(){
  function place(view,yaw,weight,scale,offset){
    const behind=Math.max(0,1-2*weight)**2
    const depth=11*(1-T.MathUtils.smoothstep(weight,.40,.50))
-   drawRoom(view,yaw,scale+.34*behind,offset*(1-behind),depth)
+   drawRoom(view,yaw,framing*(scale+.34*behind),framing*offset*(1-behind),depth,.35*overhead)
  }
  place(active,yawA,1-p,scaleA,-dir*(scaleB*radius(yawB)+gap*p))
  place(rooms[turn.next],yawB,p,scaleB,dir*(scaleA*radius(yawA)+gap*(1-p)))
@@ -911,13 +964,13 @@ function update(now){
    if(t===1)fade=null
  }
  if(turn){
-   const t=T.MathUtils.clamp((now-turn.start)/turn.duration,0,1)
-   turn.progress=t*t*(3-2*t)
-   if(!turn.announced&&t>=.5){
+   turn.elapsed=Math.max(0,now-turn.start)
+   rooms[turn.next].arrive(turn.elapsed,turn.dir)
+   if(!turn.announced&&turn.elapsed>=slideDuration/2){
      turn.announced=true
      displayRoom(turn.next)
    }
-   if(t===1)finishTurn(turn.next)
+   if(turn.elapsed>=arrivalDuration)finishTurn(turn.next)
  }
  if(playing){
    rotation+=(now-lastSpin)*Math.PI/1500
@@ -940,6 +993,7 @@ function finishTurn(next){
  active.setLamp(Number(lampOn[room]))
  fade=null
  turn=null
+ orbit=null
  canvas.removeAttribute('aria-busy')
  hovering=false
  room=next
@@ -960,15 +1014,10 @@ function change(dir){
  drag=null
  canvas.style.cursor='grab'
  const next=(room+dir+rooms.length)%rooms.length
- if(reduce){
-   orbit=null
-   finishTurn(next)
-   displayRoom(room)
-   render()
-   if(playing)animate()
-   return
- }
- turn={dir,next,start:quiet,duration:2700,progress:0}
+ // Like drawing the curtains, explicit navigation always plays its animation.
+ rooms[next].beginArrival()
+ rooms[next].arrive(0,dir)
+ turn={dir,next,start:quiet,elapsed:0}
  canvas.setAttribute('aria-busy','true')
  animate()
 }
@@ -976,14 +1025,14 @@ describe()
 let ready=false
 const gl=renderer.getContext()
 const maxSide=Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),...gl.getParameter(gl.MAX_VIEWPORT_DIMS))
-function resizeRoom(){
- width=stage.clientWidth;height=stage.clientHeight
- if(!width||!height)return
+function fitBuffer(){
  // Browser zoom changes DPR, while pinch zoom can leave the CSS box and DPR unchanged.
  const density=devicePixelRatio*(window.visualViewport?.scale||1)
  // Fit UHD in either orientation while keeping the camera in CSS pixels.
  const long=Math.max(width,height),short=Math.min(width,height)
- const target=Math.max(3840/long,2160/short,density)
+ // During the turn both scenes share the frame budget. Keep at least
+ // display density and save the extra UHD supersampling for the resting room.
+ const target=turn?Math.max(2,density):Math.max(3840/long,2160/short,density)
  const ratio=Math.min(target,maxSide/long,3840/Math.sqrt(width*height))
  const bufferWidth=Math.min(maxSide,Math.round(width*ratio))
  const bufferHeight=Math.min(maxSide,Math.round(height*ratio))
@@ -991,10 +1040,15 @@ function resizeRoom(){
  if(canvas.width!==bufferWidth||canvas.height!==bufferHeight){
    renderer.setDrawingBufferSize(bufferWidth,bufferHeight,1)
  }
+}
+function resizeRoom(){
+ width=stage.clientWidth;height=stage.clientHeight
+ if(!width||!height)return
  updateUnit()
  if(!ready){
-   // Upload buffers, compile the second room and cache its shadows before interaction.
-   drawRoom(rooms[1],center)
+   fitBuffer()
+   // Prewarm each destination, including the custom underwater shaders.
+   for(const view of rooms.slice(1))drawRoom(view,center)
    ready=true
  }
  render()

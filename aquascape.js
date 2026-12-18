@@ -118,6 +118,9 @@ function field(rand){
  return t
 }
 
+// The foraging school follows the same undulating surface as the sand mesh.
+export const bed=(x,z)=>-.774+(.66-z)*(.072+.052*Math.sin(x*3))+.012*Math.sin(x*10+3*z)
+
 export function aquascape(group,time,rand){
  const voxels=new Uint8Array(192*72*56)
  const density=new T.Data3DTexture(voxels,192,72,56)
@@ -144,7 +147,6 @@ export function aquascape(group,time,rand){
    g.setAttribute('color',rgb)
    return g
  }
- const bed=(x,z)=>-.774+(.66-z)*(.072+.052*Math.sin(x*3))+.012*Math.sin(x*10+3*z)
  const sand=paint(new T.BoxGeometry(4.74,.12,1.34,112,2,34),0xd4b783)
  const points=sand.attributes.position
  for(let i=0;i<points.count;i++){
@@ -170,7 +172,8 @@ export function aquascape(group,time,rand){
  }
  for(const [x,z,h,w] of [[-1.91,-.11,.35,.26],[-1.52,.06,.49,.27],[-1.18,.14,.29,.26],[-.86,.09,.14,.2],[.42,-.19,.29,.26],[.81,-.08,.52,.42],[1.12,.12,.34,.23],[1.62,-.07,.21,.28],[1.95,-.12,.32,.26]]){
    rock(x,z,w,h,w*.78,0x67716c,8)
-   for(let i=0;i<14;i++)rock(x+(rand()-.5)*.48,z+.16+rand()*.19,.05+rand()*.08,.06+rand()*.11,.083,0x8a8370,2)
+   // Leave a strip of open sand along the front pane for the corydoras.
+   for(let i=0;i<14;i++)rock(x+(rand()-.5)*.48,Math.min(.33,z+.16+rand()*.19),.05+rand()*.08,.06+rand()*.11,.083,0x8a8370,2)
  }
  for(let i=0;i<1600;i++){
    const x=(rand()-.5)*4.65,z=rand()*1.23-.60
@@ -225,7 +228,7 @@ export function aquascape(group,time,rand){
        const rib=w*(1-Math.abs(side))*.23
        const curl=Math.sin(t*7+phase)*t*height*.047
        pos.push(T.MathUtils.clamp(x+lean*t+curl+lateral*Math.cos(a),-2.28,2.28),
-         y+height*(broad?t*(1.55-.55*t):t)+rib,T.MathUtils.clamp(z+spread*t+lateral*Math.sin(a)+rib,-.62,.62))
+         y+height*(broad?t*(1.55-.55*t):t)+rib,T.MathUtils.clamp(z+spread*t+lateral*Math.sin(a)+rib,-.62,broad?.437:.62))
        uv.push(side,t)
        const gain=.24+.76*Math.sqrt(t)
        colors.push(color.r*gain,color.g*gain,color.b*gain)
@@ -264,7 +267,7 @@ export function aquascape(group,time,rand){
  for(let i=0;i<540;i++){
    const x=(rand()-.5)*4.52,z=.19+rand()*.42
    if(Math.abs(x+.19)<.44||rand()<.24)continue
-   leaf(x,bed(x,z)-.01,z,.032+rand()**2*.135,(rand()-.5)*.126,.017,.009,rand()*3,0x9fca32)
+   leaf(x,bed(x,z)-.01,z,.032+rand()**2*(z>.42?.019:.135),(rand()-.5)*.126,.017,.009,rand()*3,0x9fca32)
  }
  // Small clumps of epiphytes root directly on the wood and stone.
  for(const [x,y,z] of [[-1.47,-.23,-.10],[-1.27,-.12,-.18],[-1.09,-.097,-.22],

@@ -28,7 +28,7 @@ export function studio(renderer){
 // Voxelize fixed furniture once, in room coordinates. Sampling progressively
 // wider mip levels along the surface normal shades recesses without a
 // full-screen pass or a separate bake for every camera angle.
-export function contactLight(root,glass,room,beamSlope){
+export function contactLight(root,glass,room,beamSlope,contact){
  const size=128, density=size/8
  const voxels=new Uint8Array(size**3)
  const origin=new T.Vector3(4,1,4)
@@ -52,11 +52,12 @@ export function contactLight(root,glass,room,beamSlope){
  volume.minFilter=T.LinearMipmapLinearFilter
  volume.needsUpdate=true
  function shade(shader){
+   shader.uniforms.contact=contact
    shader.uniforms.beamSlope=beamSlope
    shader.uniforms.glass=glass
    shader.uniforms.aquarium={value:room===2}
    shader.uniforms.lounge={value:Boolean(room)}
-   shader.fragmentShader='uniform vec2 beamSlope; uniform float glass; uniform bool lounge; uniform bool aquarium;\n'+shader.fragmentShader
+   shader.fragmentShader='uniform float contact; uniform vec2 beamSlope; uniform float glass; uniform bool lounge; uniform bool aquarium;\n'+shader.fragmentShader
    shader.uniforms.roomVolume={value:volume}
    shader.fragmentShader='uniform highp sampler3D roomVolume;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
      vec3 worldP = cameraPosition - transpose(mat3(viewMatrix)) * vViewPosition;
@@ -80,7 +81,7 @@ export function contactLight(root,glass,room,beamSlope){
        if(!lounge)bar = min(bar,abs(pane.y-.43));
        outgoingLight += glass * reflection * (.046+.057*smoothstep(0.,.18,bar)) * (lounge ? vec3(.75,.91,1.) : vec3(1.,.66,.34));
      ` : ''}
-     outgoingLight *= exp(-blocked * 1.28);
+     outgoingLight *= exp(-blocked * 1.28 * contact);
 
      // Integrate a soft shaft up to this surface along the view ray.
      // Shear into window space so the haze follows the projected light.
@@ -139,9 +140,10 @@ export function windowMask(scene,lounge){
 
 // The long curtain light has one continuous diffuser and overlapping beams.
 // Its mounts, light sources and shade all share a single switch.
-export function pictureLights({root,box,cyl,haze,room,hits}){
+export function pictureLights({startPart,root,box,cyl,haze,room,hits}){
  const fixtures=[]
  function install(name,at,y,side,long=false){
+   startPart(name,860+fixtures.length*65,side?16:-16,900)
    const length=long?4.08:.77
    const point=(out,height,offset=0)=>side?[-out,height,at+offset]:[at+offset,height,-out]
    const size=(width,height,depth)=>side?[depth,height,width]:[width,height,depth]

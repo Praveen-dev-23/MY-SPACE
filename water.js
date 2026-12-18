@@ -3,6 +3,7 @@ import * as T from 'three'
 import {createSchools} from './schools.js'
 import {fishFactory} from './fish.js'
 import {aquascape} from './aquascape.js'
+import {lilyPipes} from './lily-pipes.js'
 
 export function createWater(){
  const group=new T.Group(),time={value:0}
@@ -75,6 +76,7 @@ export function createWater(){
  }))
  group.add(specks)
  const schools=createSchools(group,fishFactory(),rand)
+ lilyPipes(group,time,rand)
  const bubbles=new T.InstancedMesh(new T.SphereGeometry(1,16,12),new T.ShaderMaterial({
    transparent:true,depthWrite:false,
    vertexShader:`

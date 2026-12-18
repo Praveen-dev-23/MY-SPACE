@@ -40,7 +40,7 @@ try{
        return css.backgroundImage==='none'&&css.backgroundColor==='rgba(0, 0, 0, 0)'&&css.boxShadow==='none'
      }))
    }
-   assert.match(await tank.getAttribute('aria-label'),/Cherry barbs, Neon tetras, Angelfish/)
+   assert.match(await tank.getAttribute('aria-label'),/Cherry barbs, Neon tetras, Angelfish, Panda corydoras/)
    const first=await tank.screenshot()
    const box=await tank.boundingBox()
    const tap=[box.x+box.width*.5,box.y+box.height*.52]

@@ -131,7 +131,8 @@ export function tankView(group,time,schools,update){
    camera.clearViewOffset()
    let l=Infinity,r=-Infinity,b=Infinity,t=-Infinity
    for(let i=0;i<8;i++){
-     corner.set(i&1?2.40:-2.40,i&2 ? .96 : -.97,i&4 ? .70 : -.70)
+     // Include the two glass loops above and behind the open rim.
+     corner.set(i&1?2.40:-2.40,i&2 ? 1.26 : -.97,i&4 ? .70 : -.87)
      corner.applyMatrix4(group.matrixWorld).project(camera)
      l=Math.min(l,corner.x)
      r=Math.max(r,corner.x)
@@ -154,7 +155,7 @@ export function tankView(group,time,schools,update){
    renderer=new T.WebGLRenderer({antialias:true,alpha:true})
    canvas=renderer.domElement
    canvas.tabIndex=0
-   canvas.ariaLabel='Aquarium with '+schools.names.join(', ')+'. Drag to rotate and tilt. Hold the arrow keys to turn or tilt. Release to return to the front. Tap near fish to startle them.'
+   canvas.ariaLabel='Aquarium with '+schools.names.join(', ')+'. Glass lily pipe and filter intake at the upper left. Drag to rotate and tilt. Hold the arrow keys to turn or tilt. Release to return to the front. Tap near fish to startle them.'
    canvas.onpointerdown=e=>{
      if(!e.isPrimary||e.button!==0)return
      canvas.setPointerCapture(e.pointerId)

@@ -7,19 +7,21 @@ Run `npm run build` and publish the contents of `dist` on any static host. No AP
 
 ## Exploring the rooms
 
-Drag left or right to orbit and up or down to tilt. Continue past either side and release to turn into the other room. The footer arrows and left and right arrow keys also rotate between rooms. Both interiors stay loaded during the 2.7-second turn.
+Drag left or right to orbit and up or down to tilt. Continue past either side and release to turn into the other room. The footer arrows and left and right arrow keys also rotate between rooms. Each turn lasts about two seconds. The incoming furniture twists gently down into place, followed by smaller objects. Explicit room changes play this animation even with Reduce Motion enabled.
 
 Move near an interactive object to lift it. The footer describes what a click will do. Click or tap the object itself to open its content. With a keyboard, tab to the room, select an object with the up and down arrows and press Enter. Escape closes the current dialog. With Reduce Motion enabled, objects ease into a smaller lift and stay still until the pointer leaves.
 
 The study starts with its curtains open. Click the curtains or the glass to adjust the daylight and its reflection on the floor. The study desk lamp and lounge floor lamp each control only their own light. Click or tap the long brass light above the study curtains, the poster light or any of the three record lights to switch just that light on or off. The rooms remember their individual light settings until the page reloads.
 
-Both rooms follow the device clock. The sky updates every 30 seconds and when the tab becomes visible. SunCalc computes sun and moon positions and lunar illumination locally. The miniature windows compress the arc to keep the sky visible. The light switches never change the time of day.
+All three rooms follow the device clock. The sky updates every 30 seconds and when the tab becomes visible. SunCalc computes sun and moon positions and lunar illumination locally. The miniature windows compress the arc to keep the sky visible. The light switches never change the time of day.
 
 Leave `skyLocation` in `portfolio.js` set to `null` for the visitor’s location. The site uses browser coordinates only if location permission was already granted. Otherwise it estimates rise and set times using a representative city in the browser’s time zone (`zone-centers.json`, from public-domain IANA tzdb zone.tab). Fixed offsets use an equatorial estimate. Set `skyLocation` to `[latitude, longitude]` in decimal degrees to use the same location for everyone.
 
 On the upper shelf, each of the five upright books lifts independently. From left to right, they open to Projects 1 through 5, with covers matching their spines. Both lower rows lift as groups and open the clay cover at Project 1. All ten projects are available inside each book. Click or tap the cover, or press Enter or Space while it has focus, to open the book. Use **Previous** and **Next** below the open book to turn pages. Navigation wraps in both directions. Click outside the book or press Escape to dismiss it.
 
-In the Aquarium, click or tap the glass or suspended lights to watch six cherry barbs, eight neon tetras and three angelfish swim in groups among the moving plants. Drag the tank to turn or tilt it like the Study clock. Release to glide back to the front over 1.5 seconds. With reduced motion enabled, the tank returns immediately. Hold an arrow key to turn or tilt the tank. Releasing it or moving the pointer away after hovering also starts the 1.5-second return. Tap near the fish in the close-up to make them scatter and regroup. Press Escape or use the close button to return to the room.
+In the Aquarium, click or tap the glass or suspended lights to watch six cherry barbs, eight neon tetras and three angelfish swim in groups. Five panda corydoras forage along the sand. At the upper left, suspended particles drift out of the flared glass lily pipe and toward the slotted filter intake.
+
+Drag the tank to turn or tilt it like the Study clock. Release to glide back to the front over 1.5 seconds. With reduced motion enabled, the tank returns immediately. Hold an arrow key to turn or tilt the tank. Releasing it or moving the pointer away after hovering also starts the 1.5-second return. Tap near the fish in the close-up to make them scatter and regroup. Press Escape or use the close button to return to the room.
 
 In the Lounge, drag either the patterned cream pillow or the gold pillow and release slowly to put it down. Flick to toss it. If it lands out of reach, focus the room, select the pillow with the up or down arrow and press Enter to return it to the sofa.
 
@@ -90,5 +92,7 @@ With Google Chrome installed and the preview on port 5173, run `node check.mjs`.
 Run `node check-aquarium.mjs` to verify room navigation and the moving aquarium on desktop and mobile.
 
 Run `node check-hover.mjs` to verify the rendered laptop position over time with Reduce Motion both on and off.
+
+Run `node check-rooms.mjs` to verify the descending furniture, rotation, final positions and picking in both directions. This check enables Reduce Motion by default. Use `MOTION=no-preference node check-rooms.mjs` to test with it off, `MOBILE=1 node check-rooms.mjs` for touch gestures or `PREVIEWS=1 node check-rooms.mjs` to save intermediate frames in `/private/tmp`. Frame capture adds overhead.
 
 Run `node inspect.mjs` to capture all three rooms at multiple angles, sample the transition, and measure the timing of rendered frames in Chrome. The screenshots go to `/private/tmp/` on macOS. Frame rates depend on the display, GPU and browser load.
